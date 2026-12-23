@@ -614,9 +614,57 @@ export default function App() {
       return;
     }
 
-    setSaving(true);
+        setSaving(true);
 
-    try
+    try {
+      const { data, error: signupError } =
+        await supabase.auth.signUp({
+          email: email.trim().toLowerCase(),
+          password,
+          options: {
+            emailRedirectTo: window.location.origin,
+            data: {
+              full_name: fullName.trim(),
+              account_type: accountType,
+              phone: phone.trim(),
+              country,
+              state: stateName.trim(),
+              city: city.trim(),
+              institution: institution.trim(),
+              faculty: faculty.trim(),
+              department: department.trim(),
+              academic_level: academicLevel,
+              matric_number: matricNumber.trim(),
+              campus_area: campusArea.trim(),
+              entity_name: entityName.trim(),
+              entity_category: entityCategory.trim(),
+              entity_description: entityDescription.trim(),
+              terms_accepted: true,
+            },
+          },
+        });
+
+      if (signupError) throw signupError;
+
+      setSuccess(
+        "Registration successful! Please check your email to confirm your account."
+      );
+      setAuthMode("login");
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Registration failed. Please try again."
+      );
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  // Save profile changes
+  const handleSaveProfile = async (
+    event: FormEvent
+  ) => {
         // Save profile changes
   const handleSaveProfile = async (
     event: FormEvent
