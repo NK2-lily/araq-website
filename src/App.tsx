@@ -596,8 +596,7 @@ export default function App() {
       setSaving(false);
     }
   };
-
-  // Save a new password after recovery
+    // Save a new password after recovery
   const handleNewPassword = async (
     event: FormEvent
   ) => {
@@ -614,47 +613,23 @@ export default function App() {
       return;
     }
 
-        setSaving(true);
+    setSaving(true);
 
     try {
-      const { data, error: signupError } =
-        await supabase.auth.signUp({
-          email: email.trim().toLowerCase(),
-          password,
-          options: {
-            emailRedirectTo: window.location.origin,
-            data: {
-              full_name: fullName.trim(),
-              account_type: accountType,
-              phone: phone.trim(),
-              country,
-              state: stateName.trim(),
-              city: city.trim(),
-              institution: institution.trim(),
-              faculty: faculty.trim(),
-              department: department.trim(),
-              academic_level: academicLevel,
-              matric_number: matricNumber.trim(),
-              campus_area: campusArea.trim(),
-              entity_name: entityName.trim(),
-              entity_category: entityCategory.trim(),
-              entity_description: entityDescription.trim(),
-              terms_accepted: true,
-            },
-          },
-        });
+      const { error: updateError } =
+        await supabase.auth.updateUser({ password });
 
-      if (signupError) throw signupError;
+      if (updateError) throw updateError;
 
-      setSuccess(
-        "Registration successful! Please check your email to confirm your account."
-      );
+      setSuccess("Your password has been updated.");
       setAuthMode("login");
+      setPassword("");
+      setConfirmPassword("");
     } catch (err) {
       setError(
         err instanceof Error
           ? err.message
-          : "Registration failed. Please try again."
+          : "Unable to update your password."
       );
     } finally {
       setSaving(false);
@@ -662,10 +637,6 @@ export default function App() {
   };
 
   // Save profile changes
-  const handleSaveProfile = async (
-    event: FormEvent
-  ) => {
-        // Save profile changes
   const handleSaveProfile = async (
     event: FormEvent
   ) => {
