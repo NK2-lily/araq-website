@@ -1,5 +1,3 @@
-import { useEffect, useState } from "react";
-import type { FormEvent, CSSProperties } from "react";
 import {
   ArrowRight,
   ArrowUpRight,
@@ -14,19 +12,12 @@ import {
   Users,
   CalendarDays,
   Sparkles,
-  Wallet,
   LogOut,
   UserRound,
-  Settings,
-  Mail,
   LockKeyhole,
   Eye,
   CheckCircle2,
   Globe,
-  ChevronRight,
-  Building2,
-  GraduationCap,
-  HeartHandshake,
 } from "lucide-react";
 import { supabase } from "./lib/supabase";
 import type { User, Session } from "@supabase/supabase-js";
