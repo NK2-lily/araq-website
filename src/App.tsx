@@ -2,8 +2,7 @@ import { useState } from "react";
 import {
   ArrowRight, ArrowUpRight, MapPin, BriefcaseBusiness, Store,
   UsersRound, ShieldCheck, Menu, X, Compass, Sparkles, Globe2,
-  Search, ClipboardList, GraduationCap, Handshake, ShoppingBag,
-  MessageCircle, Wallet, CalendarDays
+  Search, ClipboardList, ShoppingBag, CalendarDays
 } from "lucide-react";
 
 const features = [
