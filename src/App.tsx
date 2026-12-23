@@ -596,6 +596,7 @@ export default function App() {
       setSaving(false);
     }
   };
+
   // Save a new password after recovery
   const handleNewPassword = async (
     event: FormEvent
@@ -635,8 +636,7 @@ export default function App() {
       setSaving(false);
     }
   };
-
-  // Save profile changes
+    // Save profile changes
   const handleSaveProfile = async (
     event: FormEvent
   ) => {
@@ -783,12 +783,12 @@ export default function App() {
     setAuthMode("login");
     setShowAuth(true);
   };
-      return (
+    return (
     <div style={styles.app}>
       <header style={styles.header}>
-        <a href="#home" style={styles.brand}>
+        <a href="#" style={styles.brand}>
           <img
-            src="/araq%20logo.jpg"
+            src="/ARAQ_Logo_Paystack.jpg"
             alt="ARAQ"
             style={styles.logo}
           />
@@ -1095,7 +1095,9 @@ export default function App() {
         <main>
           <section id="home" style={styles.hero}>
             <div style={styles.heroContent}>
-              <span style={styles.eyebrow}>ONE DIGITAL ECOSYSTEM</span>
+              <span style={styles.eyebrow}>
+                ONE DIGITAL ECOSYSTEM
+              </span>
               <h1>
                 One Platform.
                 <br />
@@ -1157,388 +1159,7 @@ export default function App() {
 
       <footer style={styles.footer}>
         <img
-          src="/araq%20logo.jpg"
-          alt="ARAQ"
-          style={styles.footerLogo}
-        />
-        <p>One Platform. Endless Possibilities.</p>
-        <span>© {new Date().getFullYear()} ARAQ. All rights reserved.</span>
-      </footer>
-        return (
-    <div style={styles.app}>
-      <header style={styles.header}>
-        <a href="#home" style={styles.brand}>
-          <img
-            src="/araq%20logo.jpg"
-            alt="ARAQ"
-            style={styles.logo}
-          />
-        </a>
-
-        <nav style={styles.desktopNav}>
-          <a href="#home">Home</a>
-          <a href="#features">Explore</a>
-          <a href="#about">About</a>
-        </nav>
-
-        <div style={styles.headerActions}>
-          {isLoggedIn ? (
-            <>
-              <button
-                style={styles.outlineButton}
-                onClick={() => setActiveSection("profile")}
-              >
-                <UserRound size={17} /> My Profile
-              </button>
-              <button
-                style={styles.iconButton}
-                onClick={handleLogout}
-                aria-label="Sign out"
-              >
-                <LogOut size={18} />
-              </button>
-            </>
-          ) : (
-            <>
-              <button style={styles.textButton} onClick={openLogin}>
-                Log in
-              </button>
-              <button style={styles.headerButton} onClick={openSignup}>
-                Join ARAQ <ArrowRight size={16} />
-              </button>
-            </>
-          )}
-
-          <button
-            style={styles.mobileMenuButton}
-            onClick={() => setMobileNav(!mobileNav)}
-            aria-label="Toggle navigation"
-          >
-            {mobileNav ? <X /> : <Menu />}
-          </button>
-        </div>
-      </header>
-
-      {mobileNav && (
-        <nav style={styles.mobileNav}>
-          <a href="#home" onClick={() => setMobileNav(false)}>Home</a>
-          <a href="#features" onClick={() => setMobileNav(false)}>Explore</a>
-          <a href="#about" onClick={() => setMobileNav(false)}>About</a>
-          {!isLoggedIn && (
-            <button onClick={openSignup}>Create account</button>
-          )}
-        </nav>
-      )}
-
-      {error && (
-        <div style={styles.errorBanner}>
-          {error}
-          <button onClick={() => setError("")}><X size={16} /></button>
-        </div>
-      )}
-
-      {success && (
-        <div style={styles.successBanner}>
-          {success}
-          <button onClick={() => setSuccess("")}><X size={16} /></button>
-        </div>
-      )}
-
-      {isLoggedIn && profile ? (
-        <main style={styles.dashboard}>
-          <div style={styles.dashboardHeading}>
-            <div>
-              <span style={styles.eyebrow}>YOUR ARAQ SPACE</span>
-              <h1>Hello, {profile.full_name}!</h1>
-              <p>Welcome to your all-round digital ecosystem.</p>
-            </div>
-            <button
-              style={styles.primaryButton}
-              onClick={() => {
-                setEditingProfile(true);
-                setActiveSection("profile");
-              }}
-            >
-              <Settings size={17} /> Edit profile
-            </button>
-          </div>
-
-          <div style={styles.dashboardNav}>
-            <button onClick={() => setActiveSection("home")}>Overview</button>
-            <button onClick={() => setActiveSection("profile")}>My Profile</button>
-          </div>
-
-          {activeSection === "profile" ? (
-            <section style={styles.profileCard}>
-              <h2>My Profile</h2>
-
-              {!editingProfile ? (
-                <>
-                  <div style={styles.profileIdentity}>
-                    <div style={styles.avatar}>
-                      {profile.full_name.charAt(0).toUpperCase()}
-                    </div>
-                    <div>
-                      <h3>{profile.full_name}</h3>
-                      <p>
-                        {accountTypes.find(
-                          (item) => item.value === profile.account_type
-                        )?.label}
-                      </p>
-                    </div>
-                  </div>
-
-                  <p>{profile.bio || "No biography added yet."}</p>
-
-                  {profile.account_type === "student" && (
-                    <div style={styles.studentDetails}>
-                      <h3>Academic Information</h3>
-                      <p>Institution: {privateProfile?.institution || "Not added"}</p>
-                      <p>Faculty: {privateProfile?.faculty || "Not added"}</p>
-                      <p>Department: {privateProfile?.department || "Not added"}</p>
-                      <p>Level: {privateProfile?.academic_level || "Not added"}</p>
-                      <p>
-                        Student verification:{" "}
-                        <span
-                          style={{
-                            color: getVerificationColor(
-                              privateProfile?.student_verification_status
-                            ),
-                          }}
-                        >
-                          {getVerificationLabel(
-                            privateProfile?.student_verification_status
-                          )}
-                        </span>
-                      </p>
-                      <p style={styles.privateNotice}>
-                        Your matriculation number and contact details are private.
-                      </p>
-                    </div>
-                  )}
-
-                  <button
-                    style={styles.primaryButton}
-                    onClick={() => setEditingProfile(true)}
-                  >
-                    Edit my information
-                  </button>
-                </>
-              ) : (
-                <form onSubmit={handleSaveProfile} style={styles.form}>
-                  <h3>Personal Information</h3>
-
-                  <label>Full name *</label>
-                  <input
-                    style={inputStyle}
-                    value={fullName}
-                    onChange={(e) => setFullName(e.target.value)}
-                    required
-                  />
-
-                  <label>Phone number *</label>
-                  <input
-                    style={inputStyle}
-                    value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
-                    required
-                  />
-
-                  <label>Country *</label>
-                  <input
-                    style={inputStyle}
-                    value={country}
-                    onChange={(e) => setCountry(e.target.value)}
-                    required
-                  />
-
-                  <label>State *</label>
-                  <input
-                    style={inputStyle}
-                    value={stateName}
-                    onChange={(e) => setStateName(e.target.value)}
-                    required
-                  />
-
-                  <label>City *</label>
-                  <input
-                    style={inputStyle}
-                    value={city}
-                    onChange={(e) => setCity(e.target.value)}
-                    required
-                  />
-
-                  <label>About me</label>
-                  <textarea
-                    style={inputStyle}
-                    value={bio}
-                    onChange={(e) => setBio(e.target.value)}
-                    rows={3}
-                  />
-
-                  {profile.account_type === "student" && (
-                    <>
-                      <h3>Academic Information</h3>
-
-                      <label>Institution *</label>
-                      <input
-                        style={inputStyle}
-                        value={institution}
-                        onChange={(e) => setInstitution(e.target.value)}
-                        required
-                      />
-
-                      <label>Faculty / School *</label>
-                      <input
-                        style={inputStyle}
-                        value={faculty}
-                        onChange={(e) => setFaculty(e.target.value)}
-                        required
-                      />
-
-                      <label>Department *</label>
-                      <input
-                        style={inputStyle}
-                        value={department}
-                        onChange={(e) => setDepartment(e.target.value)}
-                        required
-                      />
-
-                      <label>Academic level *</label>
-                      <select
-                        style={inputStyle}
-                        value={academicLevel}
-                        onChange={(e) => setAcademicLevel(e.target.value)}
-                        required
-                      >
-                        <option value="">Select level</option>
-                        {academicLevels.map((level) => (
-                          <option key={level} value={level}>{level}</option>
-                        ))}
-                      </select>
-
-                      <label>Matriculation number *</label>
-                      <input
-                        style={inputStyle}
-                        value={matricNumber}
-                        onChange={(e) => setMatricNumber(e.target.value)}
-                        required
-                      />
-
-                      <label>Campus / Residential area (optional)</label>
-                      <input
-                        style={inputStyle}
-                        value={campusArea}
-                        onChange={(e) => setCampusArea(e.target.value)}
-                      />
-
-                      <p style={styles.privateNotice}>
-                        Your matriculation number is private. No physical ID card is required.
-                      </p>
-                    </>
-                  )}
-
-                  <button
-                    type="submit"
-                    style={styles.primaryButton}
-                    disabled={saving}
-                  >
-                    {saving ? "Saving..." : "Save changes"}
-                  </button>
-
-                  <button
-                    type="button"
-                    style={styles.outlineButton}
-                    onClick={() => setEditingProfile(false)}
-                  >
-                    Cancel
-                  </button>
-                </form>
-              )}
-            </section>
-          ) : (
-            <section style={styles.dashboardWelcome}>
-              <h2>Your digital ecosystem starts here.</h2>
-              <p>
-                Discover opportunities, businesses, services, events and
-                useful connections.
-              </p>
-              <button
-                style={styles.primaryButton}
-                onClick={() => setActiveSection("profile")}
-              >
-                Complete your profile <ArrowRight size={17} />
-              </button>
-            </section>
-          )}
-        </main>
-      ) : (
-        <main>
-          <section id="home" style={styles.hero}>
-            <div style={styles.heroContent}>
-              <span style={styles.eyebrow}>ONE DIGITAL ECOSYSTEM</span>
-              <h1>
-                One Platform.
-                <br />
-                <span>Endless Possibilities.</span>
-              </h1>
-              <p>
-                Discover opportunities, connect with people, explore
-                businesses and services, and do more with ARAQ.
-              </p>
-
-              <div style={styles.heroButtons}>
-                <button style={styles.primaryButton} onClick={openSignup}>
-                  Get Started <ArrowRight size={18} />
-                </button>
-                <button style={styles.outlineButton} onClick={openLogin}>
-                  Sign in
-                </button>
-              </div>
-            </div>
-          </section>
-
-          <section id="features" style={styles.featuresSection}>
-            <div style={styles.sectionHeading}>
-              <span style={styles.eyebrow}>EXPLORE ARAQ</span>
-              <h2>Everything connected in one place.</h2>
-              <p>Discover what you can do with ARAQ.</p>
-            </div>
-
-            <div style={styles.featureGrid}>
-              {features.map((feature) => {
-                const Icon = feature.icon;
-                return (
-                  <article key={feature.title} style={styles.featureCard}>
-                    <div style={styles.featureIcon}>
-                      <Icon size={23} />
-                    </div>
-                    <h3>{feature.title}</h3>
-                    <p>{feature.text}</p>
-                  </article>
-                );
-              })}
-            </div>
-          </section>
-
-          <section id="about" style={styles.aboutSection}>
-            <span style={styles.eyebrow}>ABOUT ARAQ</span>
-            <h2>More possibilities. Fewer limitations.</h2>
-            <p>
-              ARAQ brings individuals, students, businesses, service
-              providers and organisations into one connected digital
-              ecosystem.
-            </p>
-            <button style={styles.primaryButton} onClick={openSignup}>
-              Join ARAQ <ArrowRight size={17} />
-            </button>
-          </section>
-        </main>
-      )}
-
-      <footer style={styles.footer}>
-        <img
-          src="/araq%20logo.jpg"
+          src="/ARAQ_Logo_Paystack.jpg"
           alt="ARAQ"
           style={styles.footerLogo}
         />
@@ -1993,7 +1614,7 @@ export default function App() {
     </div>
   );
 }
-      const styles: Record<string, CSSProperties> = {
+const styles: Record<string, CSSProperties> = {
   app: {
     minHeight: "100vh",
     background: "#f7faf8",
@@ -2417,4 +2038,3 @@ export default function App() {
     cursor: "pointer",
   },
 };
-      
