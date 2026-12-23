@@ -643,4 +643,195 @@ function App() {
                       placeholder="At least 6 characters"
                       value={password}
                       onChange={(event) => setPassword(event.target.value)}
-                      min
+                                            minLength={6}
+                      required
+                    />
+                  </div>
+                </label>
+              )}
+
+              {error && (
+                <p style={modalStyles.error}>{error}</p>
+              )}
+
+              {message && (
+                <p style={modalStyles.success}>{message}</p>
+              )}
+
+              <button
+                type="submit"
+                disabled={loading}
+                style={{
+                  ...modalStyles.submit,
+                  opacity: loading ? 0.65 : 1,
+                }}
+              >
+                {loading
+                  ? "Please wait..."
+                  : authMode === "signup"
+                  ? "Create account"
+                  : authMode === "login"
+                  ? "Log in"
+                  : "Send reset instructions"}
+              </button>
+            </form>
+
+            <div style={modalStyles.links}>
+              {authMode === "signup" && (
+                <p>
+                  Already have an account?{" "}
+                  <button type="button" onClick={() => openAuth("login")}>
+                    Log in
+                  </button>
+                </p>
+              )}
+
+              {authMode === "login" && (
+                <>
+                  <p>
+                    New to ARAQ?{" "}
+                    <button type="button" onClick={() => openAuth("signup")}>
+                      Create an account
+                    </button>
+                  </p>
+                  <p>
+                    <button type="button" onClick={() => openAuth("reset")}>
+                      Forgot password?
+                    </button>
+                  </p>
+                </>
+              )}
+
+              {authMode === "reset" && (
+                <p>
+                  Remember your password?{" "}
+                  <button type="button" onClick={() => openAuth("login")}>
+                    Log in
+                  </button>
+                </p>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+const modalStyles: Record<string, React.CSSProperties> = {
+  overlay: {
+    position: "fixed",
+    inset: 0,
+    zIndex: 1000,
+    background: "rgba(5, 20, 35, 0.78)",
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    padding: "20px",
+    overflowY: "auto",
+  },
+  card: {
+    position: "relative",
+    width: "100%",
+    maxWidth: "440px",
+    background: "#ffffff",
+    borderRadius: "20px",
+    padding: "35px 28px",
+    color: "#142b3b",
+    boxShadow: "0 20px 70px rgba(0,0,0,0.25)",
+    fontFamily: "inherit",
+  },
+  close: {
+    position: "absolute",
+    top: "16px",
+    right: "16px",
+    border: "none",
+    background: "transparent",
+    color: "#526575",
+    cursor: "pointer",
+  },
+  logo: {
+    width: "48px",
+    height: "48px",
+    borderRadius: "14px",
+    background: "#087f8c",
+    color: "#ffffff",
+    display: "grid",
+    placeItems: "center",
+    fontSize: "26px",
+    fontWeight: 800,
+    marginBottom: "20px",
+  },
+  heading: {
+    fontSize: "25px",
+    margin: "0 0 8px",
+    color: "#142b3b",
+  },
+  subtitle: {
+    color: "#687986",
+    fontSize: "14px",
+    lineHeight: 1.6,
+    marginBottom: "25px",
+  },
+  label: {
+    display: "block",
+    fontSize: "13px",
+    fontWeight: 600,
+    marginBottom: "16px",
+    color: "#263e4e",
+  },
+  inputWrap: {
+    display: "flex",
+    alignItems: "center",
+    gap: "10px",
+    border: "1px solid #dce5e9",
+    borderRadius: "10px",
+    padding: "0 13px",
+    marginTop: "8px",
+    color: "#748793",
+  },
+  input: {
+    width: "100%",
+    minWidth: 0,
+    border: "none",
+    outline: "none",
+    padding: "14px 0",
+    fontSize: "14px",
+    background: "transparent",
+    color: "#142b3b",
+  },
+  submit: {
+    width: "100%",
+    border: "none",
+    borderRadius: "10px",
+    padding: "15px",
+    marginTop: "8px",
+    background: "#087f8c",
+    color: "#ffffff",
+    fontSize: "15px",
+    fontWeight: 700,
+    cursor: "pointer",
+  },
+  error: {
+    color: "#c0392b",
+    background: "#fff0ee",
+    padding: "10px",
+    borderRadius: "8px",
+    fontSize: "13px",
+  },
+  success: {
+    color: "#167347",
+    background: "#eaf8f0",
+    padding: "10px",
+    borderRadius: "8px",
+    fontSize: "13px",
+  },
+  links: {
+    textAlign: "center",
+    marginTop: "20px",
+    fontSize: "13px",
+    color: "#687986",
+  },
+};
+
+export default App;
