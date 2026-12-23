@@ -1,9 +1,11 @@
-import { useState } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import {
   ArrowRight, ArrowUpRight, MapPin, BriefcaseBusiness, Store,
   UsersRound, ShieldCheck, Menu, X, Compass, Sparkles, Globe2,
-  Search, ClipboardList, ShoppingBag, CalendarDays
+  Search, ClipboardList, ShoppingBag, CalendarDays, LockKeyhole,
+  Mail, UserRound
 } from "lucide-react";
+import { supabase } from "./lib/supabase";
 
 const features = [
   {
@@ -68,20 +70,301 @@ const features = [
   }
 ];
 
+type AuthMode = "signup" | "login" | "reset";
+
 function App() {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [authMode, setAuthMode] = useState<AuthMode | null>(null);
+  const [session, setSession] = useState<any>(null);
+
+  const [fullName, setFullName] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+
+  const [loading, setLoading] = useState(false);
+  const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
 
   const closeMenu = () => setMenuOpen(false);
 
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data }) => {
+      setSession(data.session);
+    });
+
+    const {
+      data: { subscription }
+    } = supabase.auth.onAuthStateChange((_event, newSession) => {
+      setSession(newSession);
+    });
+
+    return () => subscription.unsubscribe();
+  }, []);
+
+  const openAuth = (mode: AuthMode) => {
+    setAuthMode(mode);
+    setMessage("");
+    setError("");
+    setPassword("");
+    setConfirmPassword("");
+    closeMenu();
+  };
+
+  const handleAuth = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+
+    setLoading(true);
+    setMessage("");
+    setError("");
+
+    try {
+      if (authMode === "signup") {
+        if (!fullName.trim()) {
+          throw new Error("Please enter your full name.");
+        }
+
+        if (password.length < 8) {
+          throw new Error("Your password must contain at least 8 characters.");
+        }
+
+        if (password !== confirmPassword) {
+          throw new Error("Your passwords do not match.");
+        }
+
+        const { data, error } = await supabase.auth.signUp({
+          email: email.trim(),
+          password,
+          options: {
+            data: {
+              full_name: fullName.trim()
+            }
+          }
+        });
+
+        if (error) throw error;
+
+        if (data.session) {
+          setMessage("Your ARAQ account has been created successfully!");
+        } else {
+          setMessage(
+            "Account created! Please check your email to verify your account before logging in."
+          );
+        }
+
+        setPassword("");
+        setConfirmPassword("");
+      }
+
+      else if (authMode === "login") {
+        const { error } = await supabase.auth.signInWithPassword({
+          email: email.trim(),
+          password
+        });
+
+        if (error) throw error;
+
+        setMessage("Welcome back to ARAQ!");
+        setPassword("");
+        setAuthMode(null);
+      }
+
+      else if (authMode === "reset") {
+        const { error } = await supabase.auth.resetPasswordForEmail(
+          email.trim(),
+          {
+            redirectTo: window.location.origin
+          }
+        );
+
+        if (error) throw error;
+
+        setMessage("Password recovery instructions have been sent to your email.");
+      }
+
+    } catch (err: any) {
+      setError(err.message || "Something went wrong. Please try again.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleLogout = async () => {
+    const { error } = await supabase.auth.signOut();
+
+    if (error) {
+      setError(error.message);
+      return;
+    }
+
+    setAuthMode(null);
+    setMessage("You have successfully logged out.");
+  };
+
   return (
     <div className="site-shell">
+
+      <style>{`
+        .auth-trigger {
+          border: 1px solid #cfe4e0;
+          background: transparent;
+          color: #073b46;
+          border-radius: 7px;
+          padding: 11px 16px;
+          font-weight: 700;
+          cursor: pointer;
+        }
+        .auth-trigger:hover {
+          background: #edf8f5;
+        }
+        .auth-overlay {
+          position: fixed;
+          inset: 0;
+          z-index: 1000;
+          background: rgba(4, 35, 42, .72);
+          display: flex;
+          justify-content: center;
+          align-items: center;
+          padding: 18px;
+          overflow-y: auto;
+        }
+        .auth-card {
+          background: white;
+          width: 100%;
+          max-width: 440px;
+          padding: 34px;
+          border-radius: 15px;
+          position: relative;
+          box-shadow: 0 25px 80px #0003;
+        }
+        .auth-close {
+          position: absolute;
+          right: 17px;
+          top: 17px;
+          background: #f0f6f4;
+          border: 0;
+          border-radius: 50%;
+          width: 34px;
+          height: 34px;
+          cursor: pointer;
+          color: #073b46;
+        }
+        .auth-logo {
+          width: 43px;
+          height: 43px;
+          display: grid;
+          place-items: center;
+          border-radius: 12px 12px 12px 4px;
+          background: linear-gradient(145deg, #079b91, #1767a2);
+          color: white;
+          font: 800 25px Manrope;
+          margin-bottom: 22px;
+        }
+        .auth-card h2 {
+          color: #073b46;
+          font: 800 29px Manrope;
+          margin: 0 0 9px;
+        }
+        .auth-description {
+          color: #718488;
+          font-size: 13px;
+          line-height: 1.7;
+          margin-bottom: 25px;
+        }
+        .auth-field {
+          margin-bottom: 17px;
+        }
+        .auth-field label {
+          display: block;
+          color: #365a60;
+          font-size: 12px;
+          font-weight: 700;
+          margin-bottom: 8px;
+        }
+        .auth-field input {
+          width: 100%;
+          padding: 13px 14px;
+          border: 1px solid #dce9e6;
+          border-radius: 7px;
+          font: inherit;
+          font-size: 13px;
+          outline: none;
+          background: #fbfdfd;
+        }
+        .auth-field input:focus {
+          border-color: #0b9290;
+          box-shadow: 0 0 0 3px #0b929018;
+        }
+        .auth-submit {
+          width: 100%;
+          min-height: 48px;
+          border: 0;
+          border-radius: 7px;
+          background: linear-gradient(105deg, #078e87, #176ca3);
+          color: white;
+          font-weight: 700;
+          cursor: pointer;
+          margin-top: 8px;
+        }
+        .auth-submit:disabled {
+          opacity: .6;
+          cursor: wait;
+        }
+        .auth-switch {
+          border: 0;
+          background: none;
+          color: #087f82;
+          font-weight: 700;
+          cursor: pointer;
+          font-size: 12px;
+          padding: 5px;
+        }
+        .auth-footer {
+          text-align: center;
+          margin-top: 20px;
+          color: #718488;
+          font-size: 12px;
+        }
+        .auth-message {
+          padding: 12px;
+          border-radius: 7px;
+          background: #e9f8f1;
+          color: #176b4c;
+          font-size: 12px;
+          line-height: 1.6;
+          margin-bottom: 15px;
+        }
+        .auth-error {
+          padding: 12px;
+          border-radius: 7px;
+          background: #fff0ef;
+          color: #b23b36;
+          font-size: 12px;
+          line-height: 1.6;
+          margin-bottom: 15px;
+        }
+        .auth-user {
+          color: #087f82;
+          font-size: 11px;
+          font-weight: 700;
+          max-width: 140px;
+          overflow-wrap: anywhere;
+        }
+        @media(max-width: 520px) {
+          .auth-card { padding: 27px 22px; }
+        }
+      `}</style>
+
       <div className="announcement">
         <span className="status-dot" />
         ARAQ is currently in development
-        <a href="#about">Discover our vision <ArrowUpRight size={14} /></a>
+        <a href="#about">
+          Discover our vision <ArrowUpRight size={14} />
+        </a>
       </div>
 
       <header className="header">
+
         <a className="brand" href="#home" onClick={closeMenu}>
           <span className="brand-mark">A</span>
           <span className="brand-name">ARAQ<span>.</span></span>
@@ -101,14 +384,40 @@ function App() {
           <a href="#opportunities" onClick={closeMenu}>Opportunities</a>
           <a href="#ecosystem" onClick={closeMenu}>Our ecosystem</a>
           <a href="#principles" onClick={closeMenu}>Our approach</a>
-          <a className="nav-cta" href="#contact" onClick={closeMenu}>
-            Get in touch <ArrowUpRight size={15} />
-          </a>
+
+          {session ? (
+            <>
+              <span className="auth-user">
+                {session.user.email}
+              </span>
+              <button className="auth-trigger" onClick={handleLogout}>
+                Log out
+              </button>
+            </>
+          ) : (
+            <>
+              <button
+                className="auth-trigger"
+                onClick={() => openAuth("login")}
+              >
+                Log in
+              </button>
+
+              <button
+                className="nav-cta"
+                onClick={() => openAuth("signup")}
+              >
+                Create account <ArrowUpRight size={15} />
+              </button>
+            </>
+          )}
         </nav>
       </header>
 
       <main>
+
         <section className="hero section-wrap" id="home">
+
           <div className="hero-copy">
             <div className="eyebrow">
               <span /> THE ALL-ROUND DIGITAL ECOSYSTEM
@@ -126,12 +435,20 @@ function App() {
             </p>
 
             <div className="hero-actions">
-              <a className="button button-primary" href="#opportunities">
-                Explore opportunities <ArrowRight size={17} />
-              </a>
-              <a className="text-link" href="#about">
-                Discover ARAQ <ArrowUpRight size={16} />
-              </a>
+              <button
+                className="button button-primary"
+                onClick={() => openAuth("signup")}
+              >
+                Get started <ArrowRight size={17} />
+              </button>
+
+              <button
+                className="text-link"
+                onClick={() => openAuth("login")}
+                style={{ border: 0, background: "none", cursor: "pointer" }}
+              >
+                Log in <ArrowUpRight size={16} />
+              </button>
             </div>
 
             <div className="hero-note">
@@ -182,7 +499,6 @@ function App() {
                 Opportunities, businesses, services and useful connections
                 are often scattered across different platforms.
               </p>
-
               <p>
                 ARAQ is being developed to bring these experiences closer
                 together, creating a digital ecosystem where individuals,
@@ -333,57 +649,10 @@ function App() {
         <section className="contact section-wrap" id="contact">
           <div>
             <div className="section-label">06 / STAY CONNECTED</div>
-
             <h2>
               Something bigger<br />
               <span>is taking shape.</span>
             </h2>
 
             <p>
-              ARAQ is being built for people, businesses and organisations
-              looking for more connected digital experiences.
-            </p>
-          </div>
-
-          <div className="contact-card">
-            <span className="contact-icon">
-              <ArrowUpRight size={21} />
-            </span>
-
-            <h3>Interested in ARAQ?</h3>
-
-            <p>
-              We look forward to connecting with individuals, businesses,
-              organisations and potential partners.
-            </p>
-
-            <span className="contact-soon">
-              OFFICIAL CONTACT DETAILS COMING SOON
-            </span>
-          </div>
-        </section>
-      </main>
-
-      <footer className="footer">
-        <div className="footer-top">
-          <a className="brand footer-brand" href="#home">
-            <span className="brand-mark">A</span>
-            <span className="brand-name">ARAQ<span>.</span></span>
-          </a>
-
-          <p>One Platform. Endless Possibilities.</p>
-          <a href="#home" className="back-top">Back to top ↑</a>
-        </div>
-
-        <div className="footer-bottom">
-          <span>
-            © {new Date().getFullYear()} ARAQ Digital Ecosystem. All rights reserved.
-          </span>
-          <span>Currently in development</span>
-        </div>
-      </footer>
-    </div>
-  );
-}
-
-export default App;
+              ARAQ is being built for people, bu
