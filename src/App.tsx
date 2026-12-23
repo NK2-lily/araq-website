@@ -1,3 +1,6 @@
+import { useEffect, useState } from "react";
+import type { FormEvent, CSSProperties } from "react";
+
 import {
   ArrowRight,
   ArrowUpRight,
@@ -19,6 +22,7 @@ import {
   CheckCircle2,
   Globe,
 } from "lucide-react";
+
 import { supabase } from "./lib/supabase";
 import type { User, Session } from "@supabase/supabase-js";
 
