@@ -1,45 +1,71 @@
 import { useState } from "react";
 import {
   ArrowRight, ArrowUpRight, MapPin, BriefcaseBusiness, Store,
-  UsersRound, ShieldCheck, Menu, X, Compass, Sparkles, Globe2
+  UsersRound, ShieldCheck, Menu, X, Compass, Sparkles, Globe2,
+  Search, ClipboardList, GraduationCap, Handshake, ShoppingBag,
+  MessageCircle, Wallet, CalendarDays
 } from "lucide-react";
 
 const features = [
   {
-    icon: Compass,
+    icon: BriefcaseBusiness,
     number: "01",
-    title: "Discover opportunities",
-    text: "Explore campaigns, events, research activities, programmes and other opportunities in one place."
+    title: "Paid gigs and jobs",
+    text: "Discover freelance opportunities, part-time jobs, remote work, paid assignments and flexible ways to earn."
+  },
+  {
+    icon: ClipboardList,
+    number: "02",
+    title: "Tasks and digital assignments",
+    text: "Find small tasks, online assignments, business activities and other opportunities to put your skills to use."
+  },
+  {
+    icon: Search,
+    number: "03",
+    title: "Surveys and research",
+    text: "Participate in surveys, academic research, data collection, interviews and paid research activities."
+  },
+  {
+    icon: ShoppingBag,
+    number: "04",
+    title: "Campaigns and product testing",
+    text: "Discover sponsored campaigns, product testing, customer feedback activities and brand promotions."
+  },
+  {
+    icon: CalendarDays,
+    number: "05",
+    title: "Events and programmes",
+    text: "Explore workshops, training programmes, conferences, community activities and volunteering opportunities."
   },
   {
     icon: Store,
-    number: "02",
-    title: "Find businesses and services",
-    text: "Discover products, local businesses and service providers, and help people find what they need."
+    number: "06",
+    title: "Businesses and marketplace",
+    text: "Discover businesses, products and services. Promote your business and connect with potential customers."
   },
   {
     icon: MapPin,
-    number: "03",
-    title: "Explore with maps",
-    text: "Find nearby places and services through location-based discovery and navigation features."
+    number: "07",
+    title: "Maps and location discovery",
+    text: "Find nearby businesses, services and useful places, explore locations and get directions."
   },
   {
     icon: UsersRound,
-    number: "04",
-    title: "Connect and communicate",
-    text: "Bring individuals, organisations and businesses into a more connected digital community."
-  },
-  {
-    icon: BriefcaseBusiness,
-    number: "05",
-    title: "Support digital commerce",
-    text: "Create room for eligible marketplace activity and transactions as the platform develops."
+    number: "08",
+    title: "Community and connections",
+    text: "Connect with individuals, businesses, organisations and service providers through a shared digital community."
   },
   {
     icon: ShieldCheck,
-    number: "06",
-    title: "Build with trust in mind",
-    text: "ARAQ is being designed with safety, transparency and responsible participation as important principles."
+    number: "09",
+    title: "ARAQ SecurePay",
+    text: "A planned trust and safety system featuring secure payments for eligible gigs, verification, ratings and dispute resolution."
+  },
+  {
+    icon: Sparkles,
+    number: "10",
+    title: "ARAQ AI",
+    text: "An intelligent assistant designed to help users discover opportunities, navigate the ecosystem and find useful information."
   }
 ];
 
@@ -53,11 +79,11 @@ function App() {
       <div className="announcement">
         <span className="status-dot" />
         ARAQ is currently in development
-        <a href="#about">Learn about our vision <ArrowUpRight size={14} /></a>
+        <a href="#about">Discover our vision <ArrowUpRight size={14} /></a>
       </div>
 
       <header className="header">
-        <a className="brand" href="#home" aria-label="ARAQ home" onClick={closeMenu}>
+        <a className="brand" href="#home" onClick={closeMenu}>
           <span className="brand-mark">A</span>
           <span className="brand-name">ARAQ<span>.</span></span>
         </a>
@@ -65,8 +91,7 @@ function App() {
         <button
           className="menu-toggle"
           type="button"
-          aria-label={menuOpen ? "Close navigation" : "Open navigation"}
-          aria-expanded={menuOpen}
+          aria-label="Toggle navigation"
           onClick={() => setMenuOpen(!menuOpen)}
         >
           {menuOpen ? <X size={22} /> : <Menu size={22} />}
@@ -74,41 +99,65 @@ function App() {
 
         <nav className={menuOpen ? "nav nav-open" : "nav"}>
           <a href="#about" onClick={closeMenu}>About</a>
+          <a href="#opportunities" onClick={closeMenu}>Opportunities</a>
           <a href="#ecosystem" onClick={closeMenu}>Our ecosystem</a>
           <a href="#principles" onClick={closeMenu}>Our approach</a>
-          <a className="nav-cta" href="#contact" onClick={closeMenu}>Get in touch <ArrowUpRight size={15} /></a>
+          <a className="nav-cta" href="#contact" onClick={closeMenu}>
+            Get in touch <ArrowUpRight size={15} />
+          </a>
         </nav>
       </header>
 
       <main>
         <section className="hero section-wrap" id="home">
           <div className="hero-copy">
-            <div className="eyebrow"><span /> THE ALL-ROUND DIGITAL ECOSYSTEM</div>
-            <h1>One platform.<br /><span>Endless possibilities.</span></h1>
-            <p className="hero-lead">
-              ARAQ is being built to bring people, businesses, services and opportunities closer together — all within one connected digital ecosystem.
-            </p>
-            <div className="hero-actions">
-              <a className="button button-primary" href="#ecosystem">Explore the vision <ArrowRight size={17} /></a>
-              <a className="text-link" href="#about">Discover ARAQ <ArrowUpRight size={16} /></a>
+            <div className="eyebrow">
+              <span /> THE ALL-ROUND DIGITAL ECOSYSTEM
             </div>
-            <div className="hero-note"><span className="note-line" /> Thoughtfully building what comes next.</div>
+
+            <h1>
+              One platform.<br />
+              <span>Endless possibilities.</span>
+            </h1>
+
+            <p className="hero-lead">
+              Discover opportunities, find gigs, connect with businesses,
+              explore services and become part of a connected digital
+              ecosystem. Everything comes together with ARAQ.
+            </p>
+
+            <div className="hero-actions">
+              <a className="button button-primary" href="#opportunities">
+                Explore opportunities <ArrowRight size={17} />
+              </a>
+              <a className="text-link" href="#about">
+                Discover ARAQ <ArrowUpRight size={16} />
+              </a>
+            </div>
+
+            <div className="hero-note">
+              <span className="note-line" />
+              More opportunities. More connections. More possibilities.
+            </div>
           </div>
 
-          <div className="hero-art" aria-label="Abstract ARAQ ecosystem illustration">
+          <div className="hero-art" aria-label="ARAQ ecosystem illustration">
             <div className="art-glow" />
             <div className="orbit orbit-one" />
             <div className="orbit orbit-two" />
             <div className="orbit orbit-three" />
+
             <div className="core">
               <div className="core-symbol">A</div>
               <strong>ARAQ</strong>
               <small>CONNECTED POSSIBILITIES</small>
             </div>
+
             <div className="orbit-chip chip-top"><Compass size={18} /><span>Discover</span></div>
             <div className="orbit-chip chip-right"><Store size={18} /><span>Business</span></div>
             <div className="orbit-chip chip-bottom"><MapPin size={18} /><span>Explore</span></div>
             <div className="orbit-chip chip-left"><UsersRound size={18} /><span>Connect</span></div>
+
             <div className="spark spark-a">✳</div>
             <div className="spark spark-b">✦</div>
           </div>
@@ -116,36 +165,96 @@ function App() {
 
         <section className="trust-strip">
           <div><Globe2 size={18} /><span>One connected ecosystem</span></div>
-          <div><Sparkles size={18} /><span>Built around useful experiences</span></div>
+          <div><BriefcaseBusiness size={18} /><span>Opportunities for everyone</span></div>
           <div><ShieldCheck size={18} /><span>Designed with responsibility in mind</span></div>
         </section>
 
         <section className="intro section-wrap" id="about">
           <div className="section-label">01 / ABOUT ARAQ</div>
+
           <div className="intro-content">
-            <h2>More connected.<br /><span>More possibilities.</span></h2>
+            <h2>
+              More connected.<br />
+              <span>More possibilities.</span>
+            </h2>
+
             <div>
-              <p>Finding opportunities, discovering a business, locating a service or connecting with the right people can happen across many different platforms.</p>
-              <p>ARAQ is being developed with a broader vision: to make these everyday digital experiences easier to discover and access through one ecosystem.</p>
+              <p>
+                Opportunities, businesses, services and useful connections
+                are often scattered across different platforms.
+              </p>
+
+              <p>
+                ARAQ is being developed to bring these experiences closer
+                together, creating a digital ecosystem where individuals,
+                students, businesses, service providers and organisations
+                can discover, connect and participate.
+              </p>
             </div>
+          </div>
+        </section>
+
+        <section className="ecosystem section-wrap" id="opportunities">
+          <div className="section-heading">
+            <div>
+              <div className="section-label">02 / OPPORTUNITY CENTRE</div>
+              <h2>
+                Find opportunities.<br />
+                <span>Make things happen.</span>
+              </h2>
+            </div>
+
+            <p>
+              From paid gigs to research participation, ARAQ aims to make
+              opportunities easier to discover and access.
+            </p>
+          </div>
+
+          <div className="feature-grid">
+            {features.slice(0, 5).map((feature) => {
+              const Icon = feature.icon;
+
+              return (
+                <article className="feature-card" key={feature.number}>
+                  <div className="feature-top">
+                    <span>{feature.number}</span>
+                    <Icon size={22} strokeWidth={1.7} />
+                  </div>
+                  <h3>{feature.title}</h3>
+                  <p>{feature.text}</p>
+                  <span className="card-accent" />
+                </article>
+              );
+            })}
           </div>
         </section>
 
         <section className="ecosystem section-wrap" id="ecosystem">
           <div className="section-heading">
             <div>
-              <div className="section-label">02 / THE ECOSYSTEM</div>
-              <h2>Many needs.<br /><span>One connected place.</span></h2>
+              <div className="section-label">03 / THE ECOSYSTEM</div>
+              <h2>
+                Beyond opportunities.<br />
+                <span>A world of possibilities.</span>
+              </h2>
             </div>
-            <p>ARAQ is planned to support different kinds of discovery, connection and participation as development progresses.</p>
+
+            <p>
+              ARAQ goes beyond gigs. It brings businesses, services,
+              technology and people together.
+            </p>
           </div>
 
           <div className="feature-grid">
-            {features.map((feature) => {
+            {features.slice(5).map((feature) => {
               const Icon = feature.icon;
+
               return (
                 <article className="feature-card" key={feature.number}>
-                  <div className="feature-top"><span>{feature.number}</span><Icon size={22} strokeWidth={1.7} /></div>
+                  <div className="feature-top">
+                    <span>{feature.number}</span>
+                    <Icon size={22} strokeWidth={1.7} />
+                  </div>
                   <h3>{feature.title}</h3>
                   <p>{feature.text}</p>
                   <span className="card-accent" />
@@ -157,29 +266,63 @@ function App() {
 
         <section className="principles" id="principles">
           <div className="principles-inner section-wrap">
-            <div className="section-label light-label">03 / OUR APPROACH</div>
+            <div className="section-label light-label">
+              04 / OUR APPROACH
+            </div>
+
             <div className="principles-content">
               <div>
-                <span className="principle-kicker">OUR GUIDING PRINCIPLE</span>
-                <h2>Build value first.<br /><em>Monetise responsibly.</em></h2>
+                <span className="principle-kicker">
+                  OUR GUIDING PRINCIPLE
+                </span>
+                <h2>
+                  Build value first.<br />
+                  <em>Monetise responsibly.</em>
+                </h2>
               </div>
+
               <div className="principle-text">
-                <p>We believe essential digital experiences should be accessible. ARAQ's direction is to keep core features free, while exploring optional paid services that create clear value for the people and organisations who choose to use them.</p>
-                <div className="principle-pill"><ShieldCheck size={17} /> Useful first. Sustainable over time.</div>
+                <p>
+                  We believe essential digital experiences should be
+                  accessible. ARAQ's direction is to keep core features
+                  free while exploring optional promotions, sponsored
+                  opportunities and modest fees on eligible transactions.
+                </p>
+
+                <div className="principle-pill">
+                  <ShieldCheck size={17} />
+                  Useful first. Sustainable over time.
+                </div>
               </div>
             </div>
           </div>
         </section>
 
         <section className="roadmap section-wrap">
-          <div className="section-label">04 / WHERE WE ARE</div>
+          <div className="section-label">05 / WHERE WE ARE</div>
+
           <div className="roadmap-box">
             <div className="roadmap-icon"><Sparkles size={25} /></div>
+
             <div className="roadmap-copy">
-              <span className="roadmap-status"><i /> CURRENTLY IN DEVELOPMENT</span>
-              <h2>We're building<br />the bigger picture.</h2>
-              <p>ARAQ is under active development. We're working on the foundations of the ecosystem, including its platform experience and supporting technology. Features described on this website represent the product vision and may not yet be available.</p>
+              <span className="roadmap-status">
+                <i /> CURRENTLY IN DEVELOPMENT
+              </span>
+
+              <h2>
+                We're building<br />
+                the bigger picture.
+              </h2>
+
+              <p>
+                ARAQ is under active development. We are working on the
+                platform foundations, database, user accounts, opportunities,
+                business discovery, payments and supporting technology.
+                Features described on this website represent the product
+                vision and may not yet be available.
+              </p>
             </div>
+
             <div className="roadmap-side">
               <div className="progress-track"><span /></div>
               <small>BUILDING THE FOUNDATIONS</small>
@@ -190,15 +333,34 @@ function App() {
 
         <section className="contact section-wrap" id="contact">
           <div>
-            <div className="section-label">05 / STAY CONNECTED</div>
-            <h2>Something bigger<br /><span>is taking shape.</span></h2>
-            <p>ARAQ is on its way. Follow our progress as we work towards bringing the ecosystem to life.</p>
+            <div className="section-label">06 / STAY CONNECTED</div>
+
+            <h2>
+              Something bigger<br />
+              <span>is taking shape.</span>
+            </h2>
+
+            <p>
+              ARAQ is being built for people, businesses and organisations
+              looking for more connected digital experiences.
+            </p>
           </div>
+
           <div className="contact-card">
-            <span className="contact-icon"><ArrowUpRight size={21} /></span>
+            <span className="contact-icon">
+              <ArrowUpRight size={21} />
+            </span>
+
             <h3>Interested in ARAQ?</h3>
-            <p>Business, organisation or collaboration enquiries can be directed to our team when our official contact channel is available.</p>
-            <span className="contact-soon">OFFICIAL CONTACT DETAILS COMING SOON</span>
+
+            <p>
+              We look forward to connecting with individuals, businesses,
+              organisations and potential partners.
+            </p>
+
+            <span className="contact-soon">
+              OFFICIAL CONTACT DETAILS COMING SOON
+            </span>
           </div>
         </section>
       </main>
@@ -209,11 +371,15 @@ function App() {
             <span className="brand-mark">A</span>
             <span className="brand-name">ARAQ<span>.</span></span>
           </a>
+
           <p>One Platform. Endless Possibilities.</p>
           <a href="#home" className="back-top">Back to top ↑</a>
         </div>
+
         <div className="footer-bottom">
-          <span>© {new Date().getFullYear()} ARAQ Digital Ecosystem. All rights reserved.</span>
+          <span>
+            © {new Date().getFullYear()} ARAQ Digital Ecosystem. All rights reserved.
+          </span>
           <span>Currently in development</span>
         </div>
       </footer>
