@@ -596,7 +596,7 @@ export default function App() {
       setSaving(false);
     }
   };
-    // Save a new password after recovery
+  // Save a new password after recovery
   const handleNewPassword = async (
     event: FormEvent
   ) => {
