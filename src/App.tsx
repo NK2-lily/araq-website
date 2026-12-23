@@ -19,8 +19,20 @@ import {
   UserRound,
   LockKeyhole,
   Eye,
+  EyeOff,
   CheckCircle2,
   Globe,
+  GraduationCap,
+  Building2,
+  HeartHandshake,
+  Camera,
+  Settings,
+  Mail,
+  Phone,
+  ChevronRight,
+  Wallet,
+  Clock,
+  Upload,
 } from "lucide-react";
 
 import { supabase } from "./lib/supabase";
@@ -32,6 +44,12 @@ type AccountType =
   | "business"
   | "service_provider"
   | "organisation";
+
+type VerificationStatus =
+  | "not_submitted"
+  | "pending"
+  | "verified"
+  | "rejected";
 
 type Profile = {
   id: string;
@@ -47,14 +65,56 @@ type PrivateProfile = {
   country: string;
   state: string;
   city: string;
+  institution: string | null;
+  faculty: string | null;
+  department: string | null;
+  academic_level: string | null;
+  matric_number: string | null;
+  campus_area: string | null;
+  student_verification_status: VerificationStatus;
 };
 
-const accountTypes: { value: AccountType; label: string }[] = [
-  { value: "individual", label: "Individual" },
-  { value: "student", label: "Student" },
-  { value: "business", label: "Business" },
-  { value: "service_provider", label: "Service Provider" },
-  { value: "organisation", label: "Organisation" },
+const accountTypes: {
+  value: AccountType;
+  label: string;
+  description: string;
+}[] = [
+  {
+    value: "individual",
+    label: "Individual",
+    description: "Explore, connect and discover opportunities.",
+  },
+  {
+    value: "student",
+    label: "Student",
+    description: "Access student opportunities and campus services.",
+  },
+  {
+    value: "business",
+    label: "Business",
+    description: "Promote your business and reach customers.",
+  },
+  {
+    value: "service_provider",
+    label: "Service Provider",
+    description: "Showcase your skills and offer services.",
+  },
+  {
+    value: "organisation",
+    label: "Organisation",
+    description: "Connect with people and publish opportunities.",
+  },
+];
+
+const academicLevels = [
+  "100 Level",
+  "200 Level",
+  "300 Level",
+  "400 Level",
+  "500 Level",
+  "600 Level",
+  "Postgraduate",
+  "Other",
 ];
 
 const features = [
@@ -66,47 +126,47 @@ const features = [
   {
     icon: ClipboardList,
     title: "Tasks & Microtasks",
-    text: "Find simple tasks, digital assignments and activities.",
+    text: "Find simple tasks and digital assignments.",
   },
   {
     icon: Search,
     title: "Surveys & Research",
-    text: "Participate in surveys, research and feedback opportunities.",
+    text: "Participate in surveys and research.",
   },
   {
     icon: Sparkles,
     title: "Campaigns & Testing",
-    text: "Discover sponsored campaigns and product testing opportunities.",
+    text: "Discover sponsored campaigns and product testing.",
   },
   {
     icon: CalendarDays,
     title: "Events & Programmes",
-    text: "Find workshops, events, training and community programmes.",
+    text: "Find workshops, events and training.",
   },
   {
     icon: Store,
     title: "Businesses & Marketplace",
-    text: "Discover businesses, products and services around you.",
+    text: "Discover businesses, products and services.",
   },
   {
     icon: MapPin,
     title: "Maps & Discovery",
-    text: "Explore places, discover nearby services and find your way.",
+    text: "Explore places and discover nearby services.",
   },
   {
     icon: Users,
     title: "Community & Connections",
-    text: "Connect, interact and build useful relationships.",
+    text: "Connect and interact with others.",
   },
   {
     icon: ShieldCheck,
     title: "ARAQ SecurePay",
-    text: "A planned payment protection system for eligible transactions.",
+    text: "Payment protection for eligible transactions.",
   },
   {
     icon: Sparkles,
     title: "ARAQ AI",
-    text: "An intelligent assistant designed to make things easier.",
+    text: "An intelligent assistant for everyday tasks.",
   },
 ];
 
@@ -134,112 +194,212 @@ const primaryButton: CSSProperties = {
   cursor: "pointer",
 };
 export default function App() {
-  const [user, setUser] = useState<User | null>(null);
   const [session, setSession] = useState<Session | null>(null);
+  const [user, setUser] = useState<User | null>(null);
+
   const [profile, setProfile] = useState<Profile | null>(null);
   const [privateProfile, setPrivateProfile] =
     useState<PrivateProfile | null>(null);
 
   const [loading, setLoading] = useState(true);
-  const [authOpen, setAuthOpen] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
+
   const [authMode, setAuthMode] = useState<
     "login" | "signup" | "forgot" | "new-password"
-  >("login");
+  >("signup");
 
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [showAuth, setShowAuth] = useState(false);
+  const [mobileNav, setMobileNav] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
-  const [message, setMessage] = useState("");
-  const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] =
+    useState(false);
 
+  const [editingProfile, setEditingProfile] = useState(false);
+  const [activeSection, setActiveSection] = useState("home");
+
+  // Account information
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+
   const [accountType, setAccountType] =
     useState<AccountType>("individual");
 
-  const [phone, setPhone] = useState("");
+  // Location information
   const [country, setCountry] = useState("Nigeria");
   const [stateName, setStateName] = useState("");
   const [city, setCity] = useState("");
+
+  // Student information
+  const [institution, setInstitution] = useState("");
+  const [faculty, setFaculty] = useState("");
+  const [department, setDepartment] = useState("");
+  const [academicLevel, setAcademicLevel] = useState("");
+  const [matricNumber, setMatricNumber] = useState("");
+  const [campusArea, setCampusArea] = useState("");
+
+  // Business and organisation information
+  const [entityName, setEntityName] = useState("");
+  const [entityCategory, setEntityCategory] = useState("");
+  const [entityDescription, setEntityDescription] = useState("");
+
+  // Profile information
+  const [bio, setBio] = useState("");
+  const [avatarUrl, setAvatarUrl] = useState("");
+
   const [termsAccepted, setTermsAccepted] = useState(false);
 
-  const [activeTab, setActiveTab] = useState("Overview");
+  const [menuOpen, setMenuOpen] = useState(false);
 
-  async function loadProfile(currentUser: User) {
-    const { data: profileData, error: profileError } = await supabase
-      .from("profiles")
-      .select("id, full_name, account_type, bio, avatar_url, verified")
-      .eq("id", currentUser.id)
-      .maybeSingle();
+  const isLoggedIn = Boolean(session?.user);
 
-    if (profileError) {
-      console.error("Profile loading error:", profileError.message);
+  const isStudent = accountType === "student";
+
+  const isBusinessAccount =
+    accountType === "business" ||
+    accountType === "service_provider" ||
+    accountType === "organisation";
+
+  const resetMessages = () => {
+    setError("");
+    setSuccess("");
+  };
+
+  const resetRegistration = () => {
+    setFullName("");
+    setEmail("");
+    setPhone("");
+    setPassword("");
+    setConfirmPassword("");
+    setAccountType("individual");
+
+    setCountry("Nigeria");
+    setStateName("");
+    setCity("");
+
+    setInstitution("");
+    setFaculty("");
+    setDepartment("");
+    setAcademicLevel("");
+    setMatricNumber("");
+    setCampusArea("");
+
+    setEntityName("");
+    setEntityCategory("");
+    setEntityDescription("");
+
+    setTermsAccepted(false);
+    resetMessages();
+  };
+
+  const closeAuth = () => {
+    setShowAuth(false);
+    resetMessages();
+  };
+    // Load the user's profile and private information
+  const loadUserData = async (currentUser: User) => {
+    setLoading(true);
+
+    try {
+      const { data: profileData, error: profileError } =
+        await supabase
+          .from("profiles")
+          .select("*")
+          .eq("id", currentUser.id)
+          .maybeSingle();
+
+      if (profileError) throw profileError;
+
+      if (profileData) {
+        setProfile(profileData as Profile);
+        setFullName(profileData.full_name || "");
+        setAccountType(
+          profileData.account_type || "individual"
+        );
+        setBio(profileData.bio || "");
+        setAvatarUrl(profileData.avatar_url || "");
+      }
+
+      const { data: privateData, error: privateError } =
+        await supabase
+          .from("profile_private")
+          .select("*")
+          .eq("id", currentUser.id)
+          .maybeSingle();
+
+      if (privateError) throw privateError;
+
+      if (privateData) {
+        setPrivateProfile(privateData as PrivateProfile);
+
+        setPhone(privateData.phone || "");
+        setCountry(privateData.country || "Nigeria");
+        setStateName(privateData.state || "");
+        setCity(privateData.city || "");
+
+        setInstitution(privateData.institution || "");
+        setFaculty(privateData.faculty || "");
+        setDepartment(privateData.department || "");
+        setAcademicLevel(privateData.academic_level || "");
+        setMatricNumber(privateData.matric_number || "");
+        setCampusArea(privateData.campus_area || "");
+      }
+    } catch (err) {
+      console.error("Profile loading error:", err);
+      setError("Unable to load your profile. Please refresh.");
+    } finally {
+      setLoading(false);
     }
+  };
 
-    if (profileData) {
-      setProfile(profileData as Profile);
-      setFullName(profileData.full_name || "");
-      setAccountType(
-        (profileData.account_type || "individual") as AccountType
-      );
-    }
-
-    const { data: privateData, error: privateError } = await supabase
-      .from("profile_private")
-      .select("phone, country, state, city")
-      .eq("id", currentUser.id)
-      .maybeSingle();
-
-    if (privateError) {
-      console.error("Private profile loading error:", privateError.message);
-    }
-
-    setPrivateProfile(privateData as PrivateProfile | null);
-
-    if (privateData) {
-      setPhone(privateData.phone || "");
-      setCountry(privateData.country || "Nigeria");
-      setStateName(privateData.state || "");
-      setCity(privateData.city || "");
-    }
-  }
-
+  // Monitor authentication changes
   useEffect(() => {
     let mounted = true;
 
-    async function initialise() {
-      const {
-        data: { session: currentSession },
-      } = await supabase.auth.getSession();
-
-      if (!mounted) return;
-
-      setSession(currentSession);
-      setUser(currentSession?.user ?? null);
-
-      if (currentSession?.user) {
-        await loadProfile(currentSession.user);
-      }
-
-      if (mounted) setLoading(false);
-    }
-
-    initialise();
-
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, newSession) => {
-      setSession(newSession);
-      setUser(newSession?.user ?? null);
+    } = supabase.auth.onAuthStateChange(
+      (event, currentSession) => {
+        if (!mounted) return;
 
-      if (newSession?.user) {
-        setTimeout(() => {
-          if (mounted) loadProfile(newSession.user);
-        }, 0);
+        setSession(currentSession);
+        setUser(currentSession?.user || null);
+
+        if (event === "PASSWORD_RECOVERY") {
+          setAuthMode("new-password");
+          setShowAuth(true);
+        }
+
+        if (currentSession?.user) {
+          void loadUserData(currentSession.user);
+        } else {
+          setProfile(null);
+          setPrivateProfile(null);
+          setLoading(false);
+        }
+      }
+    );
+
+    supabase.auth.getSession().then(({ data, error }) => {
+      if (!mounted) return;
+
+      if (error) {
+        console.error("Session error:", error);
+        setLoading(false);
+        return;
+      }
+
+      setSession(data.session);
+      setUser(data.session?.user || null);
+
+      if (data.session?.user) {
+        void loadUserData(data.session.user);
       } else {
-        setProfile(null);
-        setPrivateProfile(null);
+        setLoading(false);
       }
     });
 
@@ -248,664 +408,543 @@ export default function App() {
       subscription.unsubscribe();
     };
   }, []);
-    async function handleSignup(event: FormEvent<HTMLFormElement>) {
+
+  // Keep the browser title updated
+  useEffect(() => {
+    document.title = "ARAQ — One Platform. Endless Possibilities.";
+  }, []);
+    // Create a new ARAQ account
+  const handleSignup = async (event: FormEvent) => {
     event.preventDefault();
-    setError("");
-    setMessage("");
+    resetMessages();
+
+    if (!fullName.trim() || !email.trim() || !phone.trim()) {
+      setError("Please complete all required personal details.");
+      return;
+    }
+
+    if (!password || password.length < 8) {
+      setError("Your password must contain at least 8 characters.");
+      return;
+    }
+
+    if (password !== confirmPassword) {
+      setError("Your passwords do not match.");
+      return;
+    }
+
+    if (!country || !stateName.trim() || !city.trim()) {
+      setError("Please complete your location details.");
+      return;
+    }
+
+    if (isStudent) {
+      if (
+        !institution.trim() ||
+        !faculty.trim() ||
+        !department.trim() ||
+        !academicLevel ||
+        !matricNumber.trim()
+      ) {
+        setError("Please complete all required student details.");
+        return;
+      }
+    }
+
+    if (isBusinessAccount && !entityName.trim()) {
+      setError("Please enter your business or organisation name.");
+      return;
+    }
 
     if (!termsAccepted) {
-      setError("Please accept the Terms and Conditions to continue.");
+      setError("Please accept the Terms and Privacy Policy.");
       return;
     }
 
-    if (!phone.trim() || !country.trim() || !stateName.trim() || !city.trim()) {
-      setError("Please complete all your contact and location details.");
-      return;
-    }
+    setSaving(true);
 
-    setBusy(true);
+    try {
+      const { data, error: signupError } =
+        await supabase.auth.signUp({
+          email: email.trim().toLowerCase(),
+          password,
+          options: {
+            emailRedirectTo: window.location.origin,
+            data: {
+              full_name: fullName.trim(),
+              account_type: accountType,
+              phone: phone.trim(),
+              country,
+              state: stateName.trim(),
+              city: city.trim(),
+              institution: institution.trim(),
+              faculty: faculty.trim(),
+              department: department.trim(),
+              academic_level: academicLevel,
+              matric_number: matricNumber.trim(),
+              campus_area: campusArea.trim(),
+              entity_name: entityName.trim(),
+              entity_category: entityCategory.trim(),
+              entity_description: entityDescription.trim(),
+              terms_accepted: true,
+            },
+          },
+        });
 
-    const { data, error: signupError } = await supabase.auth.signUp({
-      email: email.trim(),
-      password,
-      options: {
-        emailRedirectTo: window.location.origin,
-        data: {
-          full_name: fullName.trim(),
-          account_type: accountType,
-          phone: phone.trim(),
-          country: country.trim(),
-          state: stateName.trim(),
-          city: city.trim(),
-        },
-      },
-    });
+      if (signupError) throw signupError;
 
-    setBusy(false);
+      if (data.session) {
+        const { error: privateError } = await supabase
+          .from("profile_private")
+          .update({
+            institution: institution.trim() || null,
+            faculty: faculty.trim() || null,
+            department: department.trim() || null,
+            academic_level: academicLevel || null,
+            matric_number: matricNumber.trim() || null,
+            campus_area: campusArea.trim() || null,
+          })
+          .eq("id", data.user!.id);
 
-    if (signupError) {
-      setError(signupError.message);
-      return;
-    }
+        if (privateError) throw privateError;
 
-    if (data.session) {
-      setMessage("Your account has been created successfully.");
-      setAuthOpen(false);
-    } else {
-      setMessage(
-        "Account created! Please check your email and confirm your address before signing in."
-      );
-      setAuthMode("login");
-    }
-  }
-
-  async function handleLogin(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setError("");
-    setMessage("");
-    setBusy(true);
-
-    const { error: loginError } = await supabase.auth.signInWithPassword({
-      email: email.trim(),
-      password,
-    });
-
-    setBusy(false);
-
-    if (loginError) {
-      setError(loginError.message);
-      return;
-    }
-
-    setMessage("Welcome back!");
-    setAuthOpen(false);
-  }
-
-  async function handleForgotPassword(
-    event: FormEvent<HTMLFormElement>
-  ) {
-    event.preventDefault();
-    setError("");
-    setMessage("");
-    setBusy(true);
-
-    const { error: resetError } = await supabase.auth.resetPasswordForEmail(
-      email.trim(),
-      {
-        redirectTo: `${window.location.origin}/`,
+        setSuccess("Your ARAQ account has been created!");
+        await loadUserData(data.user!);
+        setShowAuth(false);
+      } else {
+        setSuccess(
+          "Registration successful! Please check your email and confirm your account before signing in."
+        );
+        setAuthMode("login");
       }
-    );
 
-    setBusy(false);
-
-    if (resetError) {
-      setError(resetError.message);
-      return;
+      setPassword("");
+      setConfirmPassword("");
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Registration failed. Please try again."
+      );
+    } finally {
+      setSaving(false);
     }
+  };
 
-    setMessage("Password reset instructions have been sent to your email.");
-    setAuthMode("login");
-  }
-
-  async function handleNewPassword(event: FormEvent<HTMLFormElement>) {
+  // Sign in
+  const handleLogin = async (event: FormEvent) => {
     event.preventDefault();
-    setError("");
-    setMessage("");
+    resetMessages();
+    setSaving(true);
 
-    if (password.length < 6) {
-      setError("Your password must contain at least 6 characters.");
+    try {
+      const { error: loginError } =
+        await supabase.auth.signInWithPassword({
+          email: email.trim().toLowerCase(),
+          password,
+        });
+
+      if (loginError) throw loginError;
+
+      setSuccess("Welcome back to ARAQ!");
+      setShowAuth(false);
+      setPassword("");
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Unable to sign in. Please try again."
+      );
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  // Request password reset
+  const handleForgotPassword = async (
+    event: FormEvent
+  ) => {
+    event.preventDefault();
+    resetMessages();
+    setSaving(true);
+
+    try {
+      if (!email.trim()) {
+        throw new Error("Please enter your email address.");
+      }
+
+      const { error: resetError } =
+        await supabase.auth.resetPasswordForEmail(
+          email.trim().toLowerCase(),
+          {
+            redirectTo: window.location.origin,
+          }
+        );
+
+      if (resetError) throw resetError;
+
+      setSuccess(
+        "If an account exists with that email, a password reset link has been sent."
+      );
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Unable to send the reset email."
+      );
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  // Save a new password after recovery
+  const handleNewPassword = async (
+    event: FormEvent
+  ) => {
+    event.preventDefault();
+    resetMessages();
+
+    if (password.length < 8) {
+      setError("Your new password must have at least 8 characters.");
       return;
     }
 
-    setBusy(true);
-
-    const { error: updateError } = await supabase.auth.updateUser({
-      password,
-    });
-
-    setBusy(false);
-
-    if (updateError) {
-      setError(updateError.message);
+    if (password !== confirmPassword) {
+      setError("Your passwords do not match.");
       return;
     }
 
-    setMessage("Your password has been updated successfully.");
-    setAuthMode("login");
-  }
+    setSaving(true);
 
-  async function handleLogout() {
-    setBusy(true);
+    try
+        // Save profile changes
+  const handleSaveProfile = async (
+    event: FormEvent
+  ) => {
+    event.preventDefault();
+    resetMessages();
+
+    if (!user) {
+      setError("Please sign in first.");
+      return;
+    }
+
+    if (!fullName.trim()) {
+      setError("Your full name is required.");
+      return;
+    }
+
+    if (accountType === "student") {
+      if (
+        !institution.trim() ||
+        !faculty.trim() ||
+        !department.trim() ||
+        !academicLevel ||
+        !matricNumber.trim()
+      ) {
+        setError("Please complete your student information.");
+        return;
+      }
+    }
+
+    setSaving(true);
+
+    try {
+      // Update public profile information
+      const { error: profileError } = await supabase
+        .from("profiles")
+        .update({
+          full_name: fullName.trim(),
+          bio: bio.trim() || null,
+          avatar_url: avatarUrl.trim() || null,
+          account_type: accountType,
+        })
+        .eq("id", user.id);
+
+      if (profileError) throw profileError;
+
+      // Update private personal and academic information
+      const { error: privateError } = await supabase
+        .from("profile_private")
+        .upsert(
+          {
+            id: user.id,
+            phone: phone.trim(),
+            country: country.trim(),
+            state: stateName.trim(),
+            city: city.trim(),
+            institution: institution.trim() || null,
+            faculty: faculty.trim() || null,
+            department: department.trim() || null,
+            academic_level: academicLevel || null,
+            matric_number: matricNumber.trim() || null,
+            campus_area: campusArea.trim() || null,
+          },
+          { onConflict: "id" }
+        );
+
+      if (privateError) throw privateError;
+
+      setSuccess("Your profile has been updated successfully.");
+
+      await loadUserData(user);
+
+      setEditingProfile(false);
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Unable to save your profile."
+      );
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  // Sign out
+  const handleLogout = async () => {
+    resetMessages();
 
     const { error: logoutError } = await supabase.auth.signOut();
 
-    setBusy(false);
-
     if (logoutError) {
-      setError(logoutError.message);
+      setError("Unable to sign out. Please try again.");
       return;
     }
 
-    setUser(null);
-    setSession(null);
     setProfile(null);
     setPrivateProfile(null);
-    setActiveTab("Overview");
-    setMessage("You have signed out.");
-  }
+    setShowAuth(false);
+    setActiveSection("home");
+    resetRegistration();
+    setSuccess("You have signed out successfully.");
+  };
 
-  async function saveProfile(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-
-    if (!user) return;
-
-    setError("");
-    setMessage("");
-    setBusy(true);
-
-    const { error: profileError } = await supabase
-      .from("profiles")
-      .update({
-        full_name: fullName.trim(),
-      })
-      .eq("id", user.id);
-
-    if (profileError) {
-      setBusy(false);
-      setError(profileError.message);
-      return;
+  // Display student verification status
+  const getVerificationLabel = (
+    status?: VerificationStatus
+  ) => {
+    switch (status) {
+      case "pending":
+        return "Verification Pending";
+      case "verified":
+        return "Verified Student";
+      case "rejected":
+        return "Verification Rejected";
+      default:
+        return "Not Submitted";
     }
+  };
 
-    const { error: privateError } = await supabase
-      .from("profile_private")
-      .upsert({
-        id: user.id,
-        phone: phone.trim(),
-        country: country.trim(),
-        state: stateName.trim(),
-        city: city.trim(),
-      });
-
-    setBusy(false);
-
-    if (privateError) {
-      setError(privateError.message);
-      return;
+  const getVerificationColor = (
+    status?: VerificationStatus
+    ) => {
+    switch (status) {
+      case "verified":
+        return "#16834a";
+      case "pending":
+        return "#b7791f";
+      case "rejected":
+        return "#c0392b";
+      default:
+        return "#64748b";
     }
+  };
 
-    await loadProfile(user);
-    setMessage("Your profile has been updated.");
-  }
+  // Open account registration
+  const openSignup = () => {
+    resetRegistration();
+    setAuthMode("signup");
+    setShowAuth(true);
+  };
 
-  function openAuth(mode: "login" | "signup" | "forgot" = "login") {
-    setError("");
-    setMessage("");
-    setPassword("");
-    setAuthMode(mode);
-    setAuthOpen(true);
-    setMobileMenuOpen(false);
-  }
-
-  if (loading) {
-    return (
-      <div style={styles.loadingScreen}>
-        <div style={styles.loadingLogo}>ARAQ</div>
-        <p>Preparing your digital ecosystem...</p>
-      </div>
-    );
-  }
-    return (
+  // Open sign-in
+  const openLogin = () => {
+    resetMessages();
+    setAuthMode("login");
+    setShowAuth(true);
+  };
+      return (
     <div style={styles.app}>
-      <style>{globalStyles}</style>
-
       <header style={styles.header}>
-        <a href="#home" style={styles.logo}>
-          ARAQ<span style={styles.logoDot}>.</span>
+        <a href="#home" style={styles.brand}>
+          <img
+            src="/araq%20logo.jpg"
+            alt="ARAQ"
+            style={styles.logo}
+          />
         </a>
 
         <nav style={styles.desktopNav}>
-          <a href="#home" style={styles.navLink}>Home</a>
-          <a href="#explore" style={styles.navLink}>Explore</a>
-          <a href="#features" style={styles.navLink}>Features</a>
-          <a href="#about" style={styles.navLink}>About</a>
+          <a href="#home">Home</a>
+          <a href="#features">Explore</a>
+          <a href="#about">About</a>
         </nav>
 
         <div style={styles.headerActions}>
-          {user ? (
+          {isLoggedIn ? (
             <>
               <button
-                style={styles.profileButton}
-                onClick={() => setActiveTab("Profile")}
-              >
-                <UserRound size={17} />
-                <span>{profile?.full_name || "My Account"}</span>
-              </button>
-
-              <button
                 style={styles.outlineButton}
-                onClick={handleLogout}
-                disabled={busy}
+                onClick={() => setActiveSection("profile")}
               >
-                <LogOut size={16} />
-                Sign out
+                <UserRound size={17} /> My Profile
+              </button>
+              <button
+                style={styles.iconButton}
+                onClick={handleLogout}
+                aria-label="Sign out"
+              >
+                <LogOut size={18} />
               </button>
             </>
           ) : (
             <>
-              <button
-                style={styles.loginButton}
-                onClick={() => openAuth("login")}
-              >
+              <button style={styles.textButton} onClick={openLogin}>
                 Log in
               </button>
-
-              <button
-                style={styles.headerSignup}
-                onClick={() => openAuth("signup")}
-              >
-                Get started <ArrowRight size={16} />
+              <button style={styles.headerButton} onClick={openSignup}>
+                Join ARAQ <ArrowRight size={16} />
               </button>
             </>
           )}
-        </div>
 
-        <button
-          style={styles.menuButton}
-          onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-          aria-label="Toggle menu"
-        >
-          {mobileMenuOpen ? <X size={24} /> : <Menu size={24} />}
-        </button>
+          <button
+            style={styles.mobileMenuButton}
+            onClick={() => setMobileNav(!mobileNav)}
+            aria-label="Toggle navigation"
+          >
+            {mobileNav ? <X /> : <Menu />}
+          </button>
+        </div>
       </header>
 
-      {mobileMenuOpen && (
-        <div style={styles.mobileNav}>
-          <a href="#home" onClick={() => setMobileMenuOpen(false)}>Home</a>
-          <a href="#explore" onClick={() => setMobileMenuOpen(false)}>Explore</a>
-          <a href="#features" onClick={() => setMobileMenuOpen(false)}>Features</a>
-          <a href="#about" onClick={() => setMobileMenuOpen(false)}>About</a>
-
-          {!user && (
-            <button
-              style={styles.mobileSignup}
-              onClick={() => openAuth("signup")}
-            >
-              Create an account
-            </button>
+      {mobileNav && (
+        <nav style={styles.mobileNav}>
+          <a href="#home" onClick={() => setMobileNav(false)}>Home</a>
+          <a href="#features" onClick={() => setMobileNav(false)}>Explore</a>
+          <a href="#about" onClick={() => setMobileNav(false)}>About</a>
+          {!isLoggedIn && (
+            <button onClick={openSignup}>Create account</button>
           )}
+        </nav>
+      )}
+
+      {error && (
+        <div style={styles.errorBanner}>
+          {error}
+          <button onClick={() => setError("")}><X size={16} /></button>
         </div>
       )}
 
-      <main>
-        <section id="home" style={styles.hero}>
-          <div style={styles.heroContent}>
-            <div style={styles.eyebrow}>
-              <Sparkles size={15} />
-              ONE DIGITAL ECOSYSTEM
+      {success && (
+        <div style={styles.successBanner}>
+          {success}
+          <button onClick={() => setSuccess("")}><X size={16} /></button>
+        </div>
+      )}
+
+      {isLoggedIn && profile ? (
+        <main style={styles.dashboard}>
+          <div style={styles.dashboardHeading}>
+            <div>
+              <span style={styles.eyebrow}>YOUR ARAQ SPACE</span>
+              <h1>Hello, {profile.full_name}!</h1>
+              <p>Welcome to your all-round digital ecosystem.</p>
             </div>
-
-            <h1 style={styles.heroTitle}>
-              One Platform.
-              <br />
-              <span style={styles.heroHighlight}>Endless Possibilities.</span>
-            </h1>
-
-            <p style={styles.heroText}>
-              Discover opportunities, connect with people, explore businesses
-              and services, and find new possibilities — all in one place.
-            </p>
-
-            <div style={styles.heroActions}>
-              <button
-                style={styles.primaryButton}
-                onClick={() => user ? setActiveTab("Overview") : openAuth("signup")}
-              >
-                {user ? "Go to my account" : "Join ARAQ"}
-                <ArrowRight size={18} />
-              </button>
-
-              <a href="#features" style={styles.secondaryButton}>
-                Explore ARAQ <ArrowUpRight size={17} />
-              </a>
-            </div>
-
-            <div style={styles.heroNote}>
-              <ShieldCheck size={17} />
-              Built to connect people with possibilities.
-            </div>
-          </div>
-
-          <div style={styles.heroVisual}>
-            <div style={styles.visualCard}>
-              <div style={styles.visualTop}>
-                <span style={styles.visualDot} />
-                <span style={styles.visualDot} />
-                <span style={styles.visualDot} />
-                <span style={styles.visualLabel}>ARAQ ECOSYSTEM</span>
-              </div>
-
-              <div style={styles.visualMain}>
-                <div style={styles.visualIcon}>
-                  <Globe size={30} />
-                </div>
-                <h3>Everything connects.</h3>
-                <p>Opportunities. Businesses. People. Places.</p>
-              </div>
-
-              <div style={styles.visualGrid}>
-                <div><BriefcaseBusiness size={20} /><span>Opportunities</span></div>
-                <div><Store size={20} /><span>Businesses</span></div>
-                <div><MapPin size={20} /><span>Discover</span></div>
-                <div><Users size={20} /><span>Community</span></div>
-              </div>
-            </div>
-          </div>
-        </section>
-                {user && (
-          <section style={styles.dashboard} id="explore">
-            <div style={styles.dashboardHeader}>
-              <div>
-                <span style={styles.sectionEyebrow}>YOUR ARAQ SPACE</span>
-                <h2 style={styles.dashboardTitle}>
-                  Welcome, {profile?.full_name || fullName || "there"}!
-                </h2>
-                <p style={styles.mutedText}>
-                  Your digital ecosystem starts here.
-                </p>
-              </div>
-
-              <div style={styles.accountBadge}>
-                <CheckCircle2 size={16} />
-                Account created
-              </div>
-            </div>
-
-            <div style={styles.dashboardTabs}>
-              {["Overview", "Profile"].map((tab) => (
-                <button
-                  key={tab}
-                  onClick={() => setActiveTab(tab)}
-                  style={{
-                    ...styles.dashboardTab,
-                    ...(activeTab === tab ? styles.activeDashboardTab : {}),
-                  }}
-                >
-                  {tab === "Overview" ? <Globe size={16} /> : <UserRound size={16} />}
-                  {tab}
-                </button>
-              ))}
-            </div>
-
-            {activeTab === "Overview" ? (
-              <div style={styles.welcomePanel}>
-                <div style={styles.welcomeIcon}>
-                  <Sparkles size={28} />
-                </div>
-                <h3>Your ARAQ journey begins here.</h3>
-                <p>
-                  We're building a connected space where you can discover
-                  opportunities, businesses, services, events and people.
-                </p>
-                <div style={styles.dashboardCards}>
-                  <div style={styles.dashboardCard}>
-                    <BriefcaseBusiness size={23} />
-                    <h4>Opportunities</h4>
-                    <p>Jobs, gigs, tasks and research.</p>
-                    <span>Coming soon</span>
-                  </div>
-                  <div style={styles.dashboardCard}>
-                    <MapPin size={23} />
-                    <h4>Explore places</h4>
-                    <p>Discover businesses and useful places.</p>
-                    <span>Coming soon</span>
-                  </div>
-                  <div style={styles.dashboardCard}>
-                    <Users size={23} />
-                    <h4>Community</h4>
-                    <p>Connect and interact with others.</p>
-                    <span>Coming soon</span>
-                  </div>
-                </div>
-              </div>
-            ) : (
-              <form onSubmit={saveProfile} style={styles.profileForm}>
-                <h3>Your profile</h3>
-                <p style={styles.mutedText}>
-                  Update your personal and contact information.
-                </p>
-
-                <label style={styles.label}>Full name</label>
-                <input
-                  style={inputStyle}
-                  value={fullName}
-                  onChange={(e) => setFullName(e.target.value)}
-                  required
-                />
-
-                <label style={styles.label}>Email address</label>
-                <input
-                  style={{ ...inputStyle, background: "#f3f6f4" }}
-                  value={session?.user.email || email}
-                  readOnly
-                />
-
-                <label style={styles.label}>Account type</label>
-                <input
-                  style={{ ...inputStyle, background: "#f3f6f4" }}
-                  value={
-                    accountTypes.find((item) => item.value === accountType)?.label ||
-                    "Individual"
-                  }
-                  readOnly
-                />
-
-                <label style={styles.label}>Phone number</label>
-                <input
-                  style={inputStyle}
-                  value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
-                  required
-                />
-
-                <label style={styles.label}>Country</label>
-                <input
-                  style={inputStyle}
-                  value={country}
-                  onChange={(e) => setCountry(e.target.value)}
-                  required
-                />
-
-                <label style={styles.label}>State</label>
-                <input
-                  style={inputStyle}
-                  value={stateName}
-                  onChange={(e) => setStateName(e.target.value)}
-                  required
-                />
-
-                <label style={styles.label}>City</label>
-                <input
-                  style={inputStyle}
-                  value={city}
-                  onChange={(e) => setCity(e.target.value)}
-                  required
-                />
-
-                <button
-                  type="submit"
-                  style={primaryButton}
-                  disabled={busy}
-                >
-                  {busy ? "Saving..." : "Save changes"}
-                </button>
-
-                {privateProfile && (
-                  <p style={styles.smallNote}>
-                    Your private contact details are saved securely.
-                  </p>
-                )}
-              </form>
-            )}
-          </section>
-        )}
-
-        <section id="features" style={styles.featuresSection}>
-          <div style={styles.sectionHeading}>
-            <span style={styles.sectionEyebrow}>WHAT YOU CAN DO</span>
-            <h2>More possibilities. One platform.</h2>
-            <p>
-              ARAQ brings useful digital experiences together so you can
-              discover, connect and grow.
-            </p>
-          </div>
-
-          <div style={styles.featureGrid}>
-            {features.map((feature) => {
-              const Icon = feature.icon;
-
-              return (
-                <div style={styles.featureCard} key={feature.title}>
-                  <div style={styles.featureIcon}>
-                    <Icon size={23} />
-                  </div>
-                  <h3>{feature.title}</h3>
-                  <p>{feature.text}</p>
-                  <span style={styles.featureArrow}>
-                    <ArrowUpRight size={17} />
-                  </span>
-                </div>
-              );
-            })}
-          </div>
-        </section>
-
-        <section id="about" style={styles.aboutSection}>
-          <div style={styles.aboutContent}>
-            <span style={styles.sectionEyebrow}>ABOUT ARAQ</span>
-            <h2>A connected ecosystem for everyday possibilities.</h2>
-            <p>
-              ARAQ is designed to bring individuals, students, businesses,
-              service providers and organisations into one connected digital
-              space.
-            </p>
-            <p>
-              Our goal is simple: make it easier to find opportunities,
-              discover useful services, build connections and access
-              possibilities.
-            </p>
-          </div>
-
-          <div style={styles.aboutPromise}>
-            <ShieldCheck size={30} />
-            <h3>Build value first.</h3>
-            <p>Monetise responsibly.</p>
-            <span>One Platform. Endless Possibilities.</span>
-          </div>
-        </section>
-
-        <section style={styles.finalCta}>
-          <h2>Ready to explore more possibilities?</h2>
-          <p>Be part of the ARAQ ecosystem.</p>
-          <button
-            style={styles.ctaButton}
-            onClick={() => user ? setActiveTab("Overview") : openAuth("signup")}
-          >
-            {user ? "Go to your account" : "Create your ARAQ account"}
-            <ArrowRight size={18} />
-          </button>
-        </section>
-      </main>
-
-      <footer style={styles.footer}>
-        <a href="#home" style={styles.footerLogo}>ARAQ.</a>
-        <p>One Platform. Endless Possibilities.</p>
-        <span>© {new Date().getFullYear()} ARAQ. All rights reserved.</span>
-      </footer>
-            {authOpen && (
-        <div style={styles.modalOverlay}>
-          <div style={styles.authModal}>
             <button
-              style={styles.closeModal}
-              onClick={() => setAuthOpen(false)}
-              aria-label="Close"
+              style={styles.primaryButton}
+              onClick={() => {
+                setEditingProfile(true);
+                setActiveSection("profile");
+              }}
             >
-              <X size={22} />
+              <Settings size={17} /> Edit profile
             </button>
+          </div>
 
-            <div style={styles.modalBrand}>ARAQ<span>.</span></div>
+          <div style={styles.dashboardNav}>
+            <button onClick={() => setActiveSection("home")}>Overview</button>
+            <button onClick={() => setActiveSection("profile")}>My Profile</button>
+          </div>
 
-            <h2 style={styles.modalTitle}>
-              {authMode === "signup"
-                ? "Create your account"
-                : authMode === "forgot"
-                ? "Reset your password"
-                : authMode === "new-password"
-                ? "Create a new password"
-                : "Welcome back"}
-            </h2>
+          {activeSection === "profile" ? (
+            <section style={styles.profileCard}>
+              <h2>My Profile</h2>
 
-            <p style={styles.modalSubtitle}>
-              {authMode === "signup"
-                ? "Join the ARAQ digital ecosystem."
-                : authMode === "forgot"
-                ? "Enter your email to receive a reset link."
-                : authMode === "new-password"
-                ? "Choose a new password for your account."
-                : "Sign in to continue your journey."}
-            </p>
-
-            {error && <div style={styles.errorMessage}>{error}</div>}
-            {message && <div style={styles.successMessage}>{message}</div>}
-
-            <form
-              onSubmit={
-                authMode === "signup"
-                  ? handleSignup
-                  : authMode === "forgot"
-                  ? handleForgotPassword
-                  : authMode === "new-password"
-                  ? handleNewPassword
-                  : handleLogin
-              }
-              style={styles.authForm}
-            >
-              {authMode === "signup" && (
+              {!editingProfile ? (
                 <>
-                  <label style={styles.label}>Full name</label>
+                  <div style={styles.profileIdentity}>
+                    <div style={styles.avatar}>
+                      {profile.full_name.charAt(0).toUpperCase()}
+                    </div>
+                    <div>
+                      <h3>{profile.full_name}</h3>
+                      <p>
+                        {accountTypes.find(
+                          (item) => item.value === profile.account_type
+                        )?.label}
+                      </p>
+                    </div>
+                  </div>
+
+                  <p>{profile.bio || "No biography added yet."}</p>
+
+                  {profile.account_type === "student" && (
+                    <div style={styles.studentDetails}>
+                      <h3>Academic Information</h3>
+                      <p>Institution: {privateProfile?.institution || "Not added"}</p>
+                      <p>Faculty: {privateProfile?.faculty || "Not added"}</p>
+                      <p>Department: {privateProfile?.department || "Not added"}</p>
+                      <p>Level: {privateProfile?.academic_level || "Not added"}</p>
+                      <p>
+                        Student verification:{" "}
+                        <span
+                          style={{
+                            color: getVerificationColor(
+                              privateProfile?.student_verification_status
+                            ),
+                          }}
+                        >
+                          {getVerificationLabel(
+                            privateProfile?.student_verification_status
+                          )}
+                        </span>
+                      </p>
+                      <p style={styles.privateNotice}>
+                        Your matriculation number and contact details are private.
+                      </p>
+                    </div>
+                  )}
+
+                  <button
+                    style={styles.primaryButton}
+                    onClick={() => setEditingProfile(true)}
+                  >
+                    Edit my information
+                  </button>
+                </>
+              ) : (
+                <form onSubmit={handleSaveProfile} style={styles.form}>
+                  <h3>Personal Information</h3>
+
+                  <label>Full name *</label>
                   <input
                     style={inputStyle}
-                    placeholder="Enter your full name"
                     value={fullName}
                     onChange={(e) => setFullName(e.target.value)}
                     required
                   />
 
-                  <label style={styles.label}>Account type</label>
-                  <select
-                    style={inputStyle}
-                    value={accountType}
-                    onChange={(e) =>
-                      setAccountType(e.target.value as AccountType)
-                    }
-                  >
-                    {accountTypes.map((item) => (
-                      <option key={item.value} value={item.value}>
-                        {item.label}
-                      </option>
-                    ))}
-                  </select>
-
-                  <label style={styles.label}>Phone number</label>
+                  <label>Phone number *</label>
                   <input
                     style={inputStyle}
-                    type="tel"
-                    placeholder="Enter your phone number"
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
                     required
                   />
 
-                  <label style={styles.label}>Country</label>
+                  <label>Country *</label>
                   <input
                     style={inputStyle}
                     value={country}
@@ -913,193 +952,1060 @@ export default function App() {
                     required
                   />
 
-                  <label style={styles.label}>State</label>
+                  <label>State *</label>
                   <input
                     style={inputStyle}
-                    placeholder="Enter your state"
                     value={stateName}
                     onChange={(e) => setStateName(e.target.value)}
                     required
                   />
 
-                  <label style={styles.label}>City</label>
+                  <label>City *</label>
                   <input
                     style={inputStyle}
-                    placeholder="Enter your city"
                     value={city}
                     onChange={(e) => setCity(e.target.value)}
                     required
                   />
-                </>
-              )}
 
-              {authMode !== "new-password" && (
+                  <label>About me</label>
+                  <textarea
+                    style={inputStyle}
+                    value={bio}
+                    onChange={(e) => setBio(e.target.value)}
+                    rows={3}
+                  />
+
+                  {profile.account_type === "student" && (
+                    <>
+                      <h3>Academic Information</h3>
+
+                      <label>Institution *</label>
+                      <input
+                        style={inputStyle}
+                        value={institution}
+                        onChange={(e) => setInstitution(e.target.value)}
+                        required
+                      />
+
+                      <label>Faculty / School *</label>
+                      <input
+                        style={inputStyle}
+                        value={faculty}
+                        onChange={(e) => setFaculty(e.target.value)}
+                        required
+                      />
+
+                      <label>Department *</label>
+                      <input
+                        style={inputStyle}
+                        value={department}
+                        onChange={(e) => setDepartment(e.target.value)}
+                        required
+                      />
+
+                      <label>Academic level *</label>
+                      <select
+                        style={inputStyle}
+                        value={academicLevel}
+                        onChange={(e) => setAcademicLevel(e.target.value)}
+                        required
+                      >
+                        <option value="">Select level</option>
+                        {academicLevels.map((level) => (
+                          <option key={level} value={level}>{level}</option>
+                        ))}
+                      </select>
+
+                      <label>Matriculation number *</label>
+                      <input
+                        style={inputStyle}
+                        value={matricNumber}
+                        onChange={(e) => setMatricNumber(e.target.value)}
+                        required
+                      />
+
+                      <label>Campus / Residential area (optional)</label>
+                      <input
+                        style={inputStyle}
+                        value={campusArea}
+                        onChange={(e) => setCampusArea(e.target.value)}
+                      />
+
+                      <p style={styles.privateNotice}>
+                        Your matriculation number is private. No physical ID card is required.
+                      </p>
+                    </>
+                  )}
+
+                  <button
+                    type="submit"
+                    style={styles.primaryButton}
+                    disabled={saving}
+                  >
+                    {saving ? "Saving..." : "Save changes"}
+                  </button>
+
+                  <button
+                    type="button"
+                    style={styles.outlineButton}
+                    onClick={() => setEditingProfile(false)}
+                  >
+                    Cancel
+                  </button>
+                </form>
+              )}
+            </section>
+          ) : (
+            <section style={styles.dashboardWelcome}>
+              <h2>Your digital ecosystem starts here.</h2>
+              <p>
+                Discover opportunities, businesses, services, events and
+                useful connections.
+              </p>
+              <button
+                style={styles.primaryButton}
+                onClick={() => setActiveSection("profile")}
+              >
+                Complete your profile <ArrowRight size={17} />
+              </button>
+            </section>
+          )}
+        </main>
+      ) : (
+        <main>
+          <section id="home" style={styles.hero}>
+            <div style={styles.heroContent}>
+              <span style={styles.eyebrow}>ONE DIGITAL ECOSYSTEM</span>
+              <h1>
+                One Platform.
+                <br />
+                <span>Endless Possibilities.</span>
+              </h1>
+              <p>
+                Discover opportunities, connect with people, explore
+                businesses and services, and do more with ARAQ.
+              </p>
+
+              <div style={styles.heroButtons}>
+                <button style={styles.primaryButton} onClick={openSignup}>
+                  Get Started <ArrowRight size={18} />
+                </button>
+                <button style={styles.outlineButton} onClick={openLogin}>
+                  Sign in
+                </button>
+              </div>
+            </div>
+          </section>
+
+          <section id="features" style={styles.featuresSection}>
+            <div style={styles.sectionHeading}>
+              <span style={styles.eyebrow}>EXPLORE ARAQ</span>
+              <h2>Everything connected in one place.</h2>
+              <p>Discover what you can do with ARAQ.</p>
+            </div>
+
+            <div style={styles.featureGrid}>
+              {features.map((feature) => {
+                const Icon = feature.icon;
+                return (
+                  <article key={feature.title} style={styles.featureCard}>
+                    <div style={styles.featureIcon}>
+                      <Icon size={23} />
+                    </div>
+                    <h3>{feature.title}</h3>
+                    <p>{feature.text}</p>
+                  </article>
+                );
+              })}
+            </div>
+          </section>
+
+          <section id="about" style={styles.aboutSection}>
+            <span style={styles.eyebrow}>ABOUT ARAQ</span>
+            <h2>More possibilities. Fewer limitations.</h2>
+            <p>
+              ARAQ brings individuals, students, businesses, service
+              providers and organisations into one connected digital
+              ecosystem.
+            </p>
+            <button style={styles.primaryButton} onClick={openSignup}>
+              Join ARAQ <ArrowRight size={17} />
+            </button>
+          </section>
+        </main>
+      )}
+
+      <footer style={styles.footer}>
+        <img
+          src="/araq%20logo.jpg"
+          alt="ARAQ"
+          style={styles.footerLogo}
+        />
+        <p>One Platform. Endless Possibilities.</p>
+        <span>© {new Date().getFullYear()} ARAQ. All rights reserved.</span>
+      </footer>
+        return (
+    <div style={styles.app}>
+      <header style={styles.header}>
+        <a href="#home" style={styles.brand}>
+          <img
+            src="/araq%20logo.jpg"
+            alt="ARAQ"
+            style={styles.logo}
+          />
+        </a>
+
+        <nav style={styles.desktopNav}>
+          <a href="#home">Home</a>
+          <a href="#features">Explore</a>
+          <a href="#about">About</a>
+        </nav>
+
+        <div style={styles.headerActions}>
+          {isLoggedIn ? (
+            <>
+              <button
+                style={styles.outlineButton}
+                onClick={() => setActiveSection("profile")}
+              >
+                <UserRound size={17} /> My Profile
+              </button>
+              <button
+                style={styles.iconButton}
+                onClick={handleLogout}
+                aria-label="Sign out"
+              >
+                <LogOut size={18} />
+              </button>
+            </>
+          ) : (
+            <>
+              <button style={styles.textButton} onClick={openLogin}>
+                Log in
+              </button>
+              <button style={styles.headerButton} onClick={openSignup}>
+                Join ARAQ <ArrowRight size={16} />
+              </button>
+            </>
+          )}
+
+          <button
+            style={styles.mobileMenuButton}
+            onClick={() => setMobileNav(!mobileNav)}
+            aria-label="Toggle navigation"
+          >
+            {mobileNav ? <X /> : <Menu />}
+          </button>
+        </div>
+      </header>
+
+      {mobileNav && (
+        <nav style={styles.mobileNav}>
+          <a href="#home" onClick={() => setMobileNav(false)}>Home</a>
+          <a href="#features" onClick={() => setMobileNav(false)}>Explore</a>
+          <a href="#about" onClick={() => setMobileNav(false)}>About</a>
+          {!isLoggedIn && (
+            <button onClick={openSignup}>Create account</button>
+          )}
+        </nav>
+      )}
+
+      {error && (
+        <div style={styles.errorBanner}>
+          {error}
+          <button onClick={() => setError("")}><X size={16} /></button>
+        </div>
+      )}
+
+      {success && (
+        <div style={styles.successBanner}>
+          {success}
+          <button onClick={() => setSuccess("")}><X size={16} /></button>
+        </div>
+      )}
+
+      {isLoggedIn && profile ? (
+        <main style={styles.dashboard}>
+          <div style={styles.dashboardHeading}>
+            <div>
+              <span style={styles.eyebrow}>YOUR ARAQ SPACE</span>
+              <h1>Hello, {profile.full_name}!</h1>
+              <p>Welcome to your all-round digital ecosystem.</p>
+            </div>
+            <button
+              style={styles.primaryButton}
+              onClick={() => {
+                setEditingProfile(true);
+                setActiveSection("profile");
+              }}
+            >
+              <Settings size={17} /> Edit profile
+            </button>
+          </div>
+
+          <div style={styles.dashboardNav}>
+            <button onClick={() => setActiveSection("home")}>Overview</button>
+            <button onClick={() => setActiveSection("profile")}>My Profile</button>
+          </div>
+
+          {activeSection === "profile" ? (
+            <section style={styles.profileCard}>
+              <h2>My Profile</h2>
+
+              {!editingProfile ? (
                 <>
-                  <label style={styles.label}>Email address</label>
+                  <div style={styles.profileIdentity}>
+                    <div style={styles.avatar}>
+                      {profile.full_name.charAt(0).toUpperCase()}
+                    </div>
+                    <div>
+                      <h3>{profile.full_name}</h3>
+                      <p>
+                        {accountTypes.find(
+                          (item) => item.value === profile.account_type
+                        )?.label}
+                      </p>
+                    </div>
+                  </div>
+
+                  <p>{profile.bio || "No biography added yet."}</p>
+
+                  {profile.account_type === "student" && (
+                    <div style={styles.studentDetails}>
+                      <h3>Academic Information</h3>
+                      <p>Institution: {privateProfile?.institution || "Not added"}</p>
+                      <p>Faculty: {privateProfile?.faculty || "Not added"}</p>
+                      <p>Department: {privateProfile?.department || "Not added"}</p>
+                      <p>Level: {privateProfile?.academic_level || "Not added"}</p>
+                      <p>
+                        Student verification:{" "}
+                        <span
+                          style={{
+                            color: getVerificationColor(
+                              privateProfile?.student_verification_status
+                            ),
+                          }}
+                        >
+                          {getVerificationLabel(
+                            privateProfile?.student_verification_status
+                          )}
+                        </span>
+                      </p>
+                      <p style={styles.privateNotice}>
+                        Your matriculation number and contact details are private.
+                      </p>
+                    </div>
+                  )}
+
+                  <button
+                    style={styles.primaryButton}
+                    onClick={() => setEditingProfile(true)}
+                  >
+                    Edit my information
+                  </button>
+                </>
+              ) : (
+                <form onSubmit={handleSaveProfile} style={styles.form}>
+                  <h3>Personal Information</h3>
+
+                  <label>Full name *</label>
                   <input
                     style={inputStyle}
-                    type="email"
-                    placeholder="you@example.com"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
+                    value={fullName}
+                    onChange={(e) => setFullName(e.target.value)}
                     required
                   />
-                </>
+
+                  <label>Phone number *</label>
+                  <input
+                    style={inputStyle}
+                    value={phone}
+                    onChange={(e) => setPhone(e.target.value)}
+                    required
+                  />
+
+                  <label>Country *</label>
+                  <input
+                    style={inputStyle}
+                    value={country}
+                    onChange={(e) => setCountry(e.target.value)}
+                    required
+                  />
+
+                  <label>State *</label>
+                  <input
+                    style={inputStyle}
+                    value={stateName}
+                    onChange={(e) => setStateName(e.target.value)}
+                    required
+                  />
+
+                  <label>City *</label>
+                  <input
+                    style={inputStyle}
+                    value={city}
+                    onChange={(e) => setCity(e.target.value)}
+                    required
+                  />
+
+                  <label>About me</label>
+                  <textarea
+                    style={inputStyle}
+                    value={bio}
+                    onChange={(e) => setBio(e.target.value)}
+                    rows={3}
+                  />
+
+                  {profile.account_type === "student" && (
+                    <>
+                      <h3>Academic Information</h3>
+
+                      <label>Institution *</label>
+                      <input
+                        style={inputStyle}
+                        value={institution}
+                        onChange={(e) => setInstitution(e.target.value)}
+                        required
+                      />
+
+                      <label>Faculty / School *</label>
+                      <input
+                        style={inputStyle}
+                        value={faculty}
+                        onChange={(e) => setFaculty(e.target.value)}
+                        required
+                      />
+
+                      <label>Department *</label>
+                      <input
+                        style={inputStyle}
+                        value={department}
+                        onChange={(e) => setDepartment(e.target.value)}
+                        required
+                      />
+
+                      <label>Academic level *</label>
+                      <select
+                        style={inputStyle}
+                        value={academicLevel}
+                        onChange={(e) => setAcademicLevel(e.target.value)}
+                        required
+                      >
+                        <option value="">Select level</option>
+                        {academicLevels.map((level) => (
+                          <option key={level} value={level}>{level}</option>
+                        ))}
+                      </select>
+
+                      <label>Matriculation number *</label>
+                      <input
+                        style={inputStyle}
+                        value={matricNumber}
+                        onChange={(e) => setMatricNumber(e.target.value)}
+                        required
+                      />
+
+                      <label>Campus / Residential area (optional)</label>
+                      <input
+                        style={inputStyle}
+                        value={campusArea}
+                        onChange={(e) => setCampusArea(e.target.value)}
+                      />
+
+                      <p style={styles.privateNotice}>
+                        Your matriculation number is private. No physical ID card is required.
+                      </p>
+                    </>
+                  )}
+
+                  <button
+                    type="submit"
+                    style={styles.primaryButton}
+                    disabled={saving}
+                  >
+                    {saving ? "Saving..." : "Save changes"}
+                  </button>
+
+                  <button
+                    type="button"
+                    style={styles.outlineButton}
+                    onClick={() => setEditingProfile(false)}
+                  >
+                    Cancel
+                  </button>
+                </form>
               )}
+            </section>
+          ) : (
+            <section style={styles.dashboardWelcome}>
+              <h2>Your digital ecosystem starts here.</h2>
+              <p>
+                Discover opportunities, businesses, services, events and
+                useful connections.
+              </p>
+              <button
+                style={styles.primaryButton}
+                onClick={() => setActiveSection("profile")}
+              >
+                Complete your profile <ArrowRight size={17} />
+              </button>
+            </section>
+          )}
+        </main>
+      ) : (
+        <main>
+          <section id="home" style={styles.hero}>
+            <div style={styles.heroContent}>
+              <span style={styles.eyebrow}>ONE DIGITAL ECOSYSTEM</span>
+              <h1>
+                One Platform.
+                <br />
+                <span>Endless Possibilities.</span>
+              </h1>
+              <p>
+                Discover opportunities, connect with people, explore
+                businesses and services, and do more with ARAQ.
+              </p>
 
-              {authMode !== "forgot" && (
-                <>
-                  <label style={styles.label}>
-                    {authMode === "new-password"
-                      ? "New password"
-                      : "Password"}
-                  </label>
+              <div style={styles.heroButtons}>
+                <button style={styles.primaryButton} onClick={openSignup}>
+                  Get Started <ArrowRight size={18} />
+                </button>
+                <button style={styles.outlineButton} onClick={openLogin}>
+                  Sign in
+                </button>
+              </div>
+            </div>
+          </section>
 
-                  <div style={styles.passwordWrap}>
+          <section id="features" style={styles.featuresSection}>
+            <div style={styles.sectionHeading}>
+              <span style={styles.eyebrow}>EXPLORE ARAQ</span>
+              <h2>Everything connected in one place.</h2>
+              <p>Discover what you can do with ARAQ.</p>
+            </div>
+
+            <div style={styles.featureGrid}>
+              {features.map((feature) => {
+                const Icon = feature.icon;
+                return (
+                  <article key={feature.title} style={styles.featureCard}>
+                    <div style={styles.featureIcon}>
+                      <Icon size={23} />
+                    </div>
+                    <h3>{feature.title}</h3>
+                    <p>{feature.text}</p>
+                  </article>
+                );
+              })}
+            </div>
+          </section>
+
+          <section id="about" style={styles.aboutSection}>
+            <span style={styles.eyebrow}>ABOUT ARAQ</span>
+            <h2>More possibilities. Fewer limitations.</h2>
+            <p>
+              ARAQ brings individuals, students, businesses, service
+              providers and organisations into one connected digital
+              ecosystem.
+            </p>
+            <button style={styles.primaryButton} onClick={openSignup}>
+              Join ARAQ <ArrowRight size={17} />
+            </button>
+          </section>
+        </main>
+      )}
+
+      <footer style={styles.footer}>
+        <img
+          src="/araq%20logo.jpg"
+          alt="ARAQ"
+          style={styles.footerLogo}
+        />
+        <p>One Platform. Endless Possibilities.</p>
+        <span>© {new Date().getFullYear()} ARAQ. All rights reserved.</span>
+      </footer>
+            {showAuth && (
+        <div style={styles.modalOverlay}>
+          <div style={styles.authModal}>
+            <button
+              style={styles.modalClose}
+              onClick={closeAuth}
+              aria-label="Close"
+            >
+              <X size={22} />
+            </button>
+
+            <div style={styles.authHeading}>
+              <span style={styles.eyebrow}>WELCOME TO ARAQ</span>
+
+              <h2>
+                {authMode === "signup"
+                  ? "Create your account"
+                  : authMode === "forgot"
+                  ? "Reset your password"
+                  : authMode === "new-password"
+                  ? "Create a new password"
+                  : "Welcome back"}
+              </h2>
+
+              <p>
+                {authMode === "signup"
+                  ? "Join a connected world of opportunities and possibilities."
+                  : authMode === "forgot"
+                  ? "Enter your email address to receive a reset link."
+                  : authMode === "new-password"
+                  ? "Choose a secure password for your account."
+                  : "Sign in to continue to your ARAQ account."}
+              </p>
+            </div>
+
+            {authMode === "signup" && (
+              <form onSubmit={handleSignup} style={styles.form}>
+                <h3>Choose your account type</h3>
+
+                <div style={styles.accountTypeGrid}>
+                  {accountTypes.map((type) => (
+                    <button
+                      key={type.value}
+                      type="button"
+                      onClick={() => setAccountType(type.value)}
+                      style={{
+                        ...styles.accountTypeCard,
+                        border:
+                          accountType === type.value
+                            ? "2px solid #176b4a"
+                            : "1px solid #dce4e0",
+                        background:
+                          accountType === type.value
+                            ? "#edf7f1"
+                            : "#fff",
+                      }}
+                    >
+                      <strong>{type.label}</strong>
+                      <small>{type.description}</small>
+                    </button>
+                  ))}
+                </div>
+
+                <h3>Personal Information</h3>
+
+                <label>Full name *</label>
+                <input
+                  style={inputStyle}
+                  placeholder="Enter your full name"
+                  value={fullName}
+                  onChange={(e) => setFullName(e.target.value)}
+                  required
+                />
+
+                <label>Email address *</label>
+                <input
+                  style={inputStyle}
+                  type="email"
+                  placeholder="you@example.com"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  required
+                />
+
+                <label>Phone number *</label>
+                <input
+                  style={inputStyle}
+                  type="tel"
+                  placeholder="Enter your phone number"
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                  required
+                />
+
+                <label>Profile picture URL (optional)</label>
+                <input
+                  style={inputStyle}
+                  type="url"
+                  placeholder="Add a link to your profile picture"
+                  value={avatarUrl}
+                  onChange={(e) => setAvatarUrl(e.target.value)}
+                />
+
+                <h3>Location Information</h3>
+
+                <label>Country *</label>
+                <input
+                  style={inputStyle}
+                  value={country}
+                  onChange={(e) => setCountry(e.target.value)}
+                  required
+                />
+
+                <label>State *</label>
+                <input
+                  style={inputStyle}
+                  placeholder="Enter your state"
+                  value={stateName}
+                  onChange={(e) => setStateName(e.target.value)}
+                  required
+                />
+
+                <label>City *</label>
+                <input
+                  style={inputStyle}
+                  placeholder="Enter your city"
+                  value={city}
+                  onChange={(e) => setCity(e.target.value)}
+                  required
+                />
+
+                {isStudent && (
+                  <>
+                    <h3>Student Information</h3>
+
+                    <label>Institution / University *</label>
                     <input
-                      style={{ ...inputStyle, paddingRight: 48 }}
-                      type={showPassword ? "text" : "password"}
-                      placeholder="Enter your password"
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                      minLength={6}
+                      style={inputStyle}
+                      placeholder="Enter your institution"
+                      value={institution}
+                      onChange={(e) => setInstitution(e.target.value)}
                       required
                     />
 
-                    <button
-                      type="button"
-                      style={styles.passwordToggle}
-                      onClick={() => setShowPassword(!showPassword)}
-                      aria-label="Toggle password visibility"
-                    >
-                      {showPassword ? <LockKeyhole size={18} /> : <Eye size={18} />}
-                    </button>
-                  </div>
-                </>
-              )}
+                    <label>Faculty / School *</label>
+                    <input
+                      style={inputStyle}
+                      placeholder="Enter your faculty or school"
+                      value={faculty}
+                      onChange={(e) => setFaculty(e.target.value)}
+                      required
+                    />
 
-              {authMode === "signup" && (
-                <label style={styles.termsRow}>
+                    <label>Department *</label>
+                    <input
+                      style={inputStyle}
+                      placeholder="Enter your department"
+                      value={department}
+                      onChange={(e) => setDepartment(e.target.value)}
+                      required
+                    />
+
+                    <label>Academic level *</label>
+                    <select
+                      style={inputStyle}
+                      value={academicLevel}
+                      onChange={(e) => setAcademicLevel(e.target.value)}
+                      required
+                    >
+                      <option value="">Select your level</option>
+                      {academicLevels.map((level) => (
+                        <option key={level} value={level}>
+                          {level}
+                        </option>
+                      ))}
+                    </select>
+
+                    <label>Matriculation number *</label>
+                    <input
+                      style={inputStyle}
+                      placeholder="Enter your matric number"
+                      value={matricNumber}
+                      onChange={(e) => setMatricNumber(e.target.value)}
+                      required
+                    />
+
+                    <label>Campus / Residential area (optional)</label>
+                    <input
+                      style={inputStyle}
+                      placeholder="e.g. FUTO Umuchima"
+                      value={campusArea}
+                      onChange={(e) => setCampusArea(e.target.value)}
+                    />
+
+                    <p style={styles.privateNotice}>
+                      Your matriculation number is private. You do not need
+                      to upload a physical student ID card.
+                    </p>
+                  </>
+                )}
+
+                {isBusinessAccount && (
+                  <>
+                    <h3>Business / Organisation Information</h3>
+
+                    <label>
+                      {accountType === "business"
+                        ? "Business name *"
+                        : accountType === "service_provider"
+                        ? "Professional / Service name *"
+                        : "Organisation name *"}
+                    </label>
+
+                    <input
+                      style={inputStyle}
+                      placeholder="Enter your name"
+                      value={entityName}
+                      onChange={(e) => setEntityName(e.target.value)}
+                      required
+                    />
+
+                    <label>Category</label>
+                    <input
+                      style={inputStyle}
+                      placeholder="Enter your category"
+                      value={entityCategory}
+                      onChange={(e) => setEntityCategory(e.target.value)}
+                    />
+
+                    <label>Description</label>
+                    <textarea
+                      style={inputStyle}
+                      placeholder="Tell people about what you do"
+                      rows={3}
+                      value={entityDescription}
+                      onChange={(e) =>
+                        setEntityDescription(e.target.value)
+                      }
+                    />
+                  </>
+                )}
+
+                <h3>Security</h3>
+
+                <label>Password *</label>
+                <div style={styles.passwordWrapper}>
+                  <input
+                    style={inputStyle}
+                    type={showPassword ? "text" : "password"}
+                    placeholder="At least 8 characters"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    required
+                    minLength={8}
+                  />
+                  <button
+                    type="button"
+                    style={styles.passwordToggle}
+                    onClick={() => setShowPassword(!showPassword)}
+                  >
+                    {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                  </button>
+                </div>
+
+                <label>Confirm password *</label>
+                <div style={styles.passwordWrapper}>
+                  <input
+                    style={inputStyle}
+                    type={showConfirmPassword ? "text" : "password"}
+                    placeholder="Enter your password again"
+                    value={confirmPassword}
+                    onChange={(e) =>
+                      setConfirmPassword(e.target.value)
+                    }
+                    required
+                    minLength={8}
+                  />
+                  <button
+                    type="button"
+                    style={styles.passwordToggle}
+                    onClick={() =>
+                      setShowConfirmPassword(!showConfirmPassword)
+                    }
+                  >
+                    {showConfirmPassword
+                      ? <EyeOff size={18} />
+                      : <Eye size={18} />}
+                  </button>
+                </div>
+
+                <label style={styles.checkboxLabel}>
                   <input
                     type="checkbox"
                     checked={termsAccepted}
                     onChange={(e) => setTermsAccepted(e.target.checked)}
                   />
                   <span>
-                    I agree to ARAQ's Terms and Conditions and Privacy Policy.
+                    I agree to ARAQ's Terms of Service and Privacy Policy.
                   </span>
                 </label>
-              )}
 
-              {authMode === "login" && (
+                <button
+                  type="submit"
+                  style={styles.primaryButton}
+                  disabled={saving}
+                >
+                  {saving ? "Creating account..." : "Create ARAQ account"}
+                  {!saving && <ArrowRight size={17} />}
+                </button>
+
+                <p style={styles.authSwitch}>
+                  Already have an account?{" "}
+                  <button type="button" onClick={openLogin}>
+                    Sign in
+                  </button>
+                </p>
+              </form>
+            )}
+
+            {authMode === "login" && (
+              <form onSubmit={handleLogin} style={styles.form}>
+                <label>Email address</label>
+                <input
+                  style={inputStyle}
+                  type="email"
+                  placeholder="Enter your email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  required
+                />
+
+                <label>Password</label>
+                <div style={styles.passwordWrapper}>
+                  <input
+                    style={inputStyle}
+                    type={showPassword ? "text" : "password"}
+                    placeholder="Enter your password"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    required
+                  />
+                  <button
+                    type="button"
+                    style={styles.passwordToggle}
+                    onClick={() => setShowPassword(!showPassword)}
+                  >
+                    {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                  </button>
+                </div>
+
                 <button
                   type="button"
                   style={styles.forgotButton}
                   onClick={() => {
-                    setError("");
-                    setMessage("");
+                    resetMessages();
                     setAuthMode("forgot");
                   }}
                 >
                   Forgot password?
                 </button>
-              )}
 
-              <button
-                type="submit"
-                style={primaryButton}
-                disabled={busy}
-              >
-                {busy
-                  ? "Please wait..."
-                  : authMode === "signup"
-                  ? "Create account"
-                  : authMode === "forgot"
-                  ? "Send reset link"
-                  : authMode === "new-password"
-                  ? "Update password"
-                  : "Log in"}
-              </button>
-            </form>
-
-            <div style={styles.authSwitch}>
-              {authMode === "signup" ? (
-                <>
-                  Already have an account?{" "}
-                  <button onClick={() => openAuth("login")}>Log in</button>
-                </>
-              ) : authMode === "login" ? (
-                <>
-                  New to ARAQ?{" "}
-                  <button onClick={() => openAuth("signup")}>Create account</button>
-                </>
-              ) : (
                 <button
-                  onClick={() => {
-                    setError("");
-                    setMessage("");
-                    setAuthMode("login");
-                  }}
+                  type="submit"
+                  style={styles.primaryButton}
+                  disabled={saving}
                 >
-                  Back to login
+                  {saving ? "Signing in..." : "Sign in"}
+                  {!saving && <ArrowRight size={17} />}
                 </button>
-              )}
-            </div>
+
+                <p style={styles.authSwitch}>
+                  New to ARAQ?{" "}
+                  <button type="button" onClick={() => {
+                    resetRegistration();
+                    setAuthMode("signup");
+                  }}>
+                    Create an account
+                  </button>
+                </p>
+              </form>
+            )}
+
+            {authMode === "forgot" && (
+              <form onSubmit={handleForgotPassword} style={styles.form}>
+                <label>Email address</label>
+                <input
+                  style={inputStyle}
+                  type="email"
+                  placeholder="Enter your registered email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  required
+                />
+
+                <button
+                  type="submit"
+                  style={styles.primaryButton}
+                  disabled={saving}
+                >
+                  {saving ? "Sending..." : "Send reset link"}
+                </button>
+
+                <p style={styles.authSwitch}>
+                  Remembered your password?{" "}
+                  <button type="button" onClick={openLogin}>
+                    Sign in
+                  </button>
+                </p>
+              </form>
+            )}
+
+            {authMode === "new-password" && (
+              <form onSubmit={handleNewPassword} style={styles.form}>
+                <label>New password</label>
+                <input
+                  style={inputStyle}
+                  type="password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  minLength={8}
+                  required
+                />
+
+                <label>Confirm new password</label>
+                <input
+                  style={inputStyle}
+                  type="password"
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  minLength={8}
+                  required
+                />
+
+                <button
+                  type="submit"
+                  style={styles.primaryButton}
+                  disabled={saving}
+                >
+                  {saving ? "Updating..." : "Update password"}
+                </button>
+              </form>
+            )}
           </div>
         </div>
       )}
     </div>
   );
 }
-const styles: Record<string, CSSProperties> = {
+      const styles: Record<string, CSSProperties> = {
   app: {
     minHeight: "100vh",
-    background: "#ffffff",
+    background: "#f7faf8",
     color: "#173d30",
     fontFamily: "Arial, sans-serif",
-  },
-
-  loadingScreen: {
-    minHeight: "100vh",
-    display: "flex",
-    flexDirection: "column",
-    alignItems: "center",
-    justifyContent: "center",
-    color: "#557267",
-    gap: 12,
-  },
-
-  loadingLogo: {
-    fontSize: 38,
-    fontWeight: 900,
-    color: "#176b4a",
-    letterSpacing: 2,
+    overflowX: "hidden",
   },
 
   header: {
-    minHeight: 76,
-    padding: "0 7%",
     display: "flex",
     alignItems: "center",
     justifyContent: "space-between",
-    gap: 20,
+    padding: "14px 6%",
     background: "#ffffff",
-    borderBottom: "1px solid #edf1ee",
+    borderBottom: "1px solid #e6eee9",
     position: "sticky",
     top: 0,
-    zIndex: 10,
+    zIndex: 20,
+    gap: 20,
+  },
+
+  brand: {
+    display: "flex",
+    alignItems: "center",
+    textDecoration: "none",
   },
 
   logo: {
-    fontSize: 29,
-    fontWeight: 900,
-    color: "#176b4a",
-    textDecoration: "none",
-    letterSpacing: 1,
-  },
-
-  logoDot: {
-    color: "#e5a83b",
+    width: 145,
+    maxHeight: 65,
+    objectFit: "contain",
   },
 
   desktopNav: {
@@ -1108,67 +2014,78 @@ const styles: Record<string, CSSProperties> = {
     gap: 30,
   },
 
-  navLink: {
-    textDecoration: "none",
-    color: "#49665a",
-    fontSize: 14,
-    fontWeight: 600,
-  },
-
   headerActions: {
     display: "flex",
     alignItems: "center",
     gap: 12,
   },
 
-  profileButton: {
+  desktopLink: {
+    color: "#315b49",
+    textDecoration: "none",
+  },
+
+  textButton: {
+    border: "none",
+    background: "transparent",
+    color: "#176b4a",
+    fontWeight: 700,
+    cursor: "pointer",
+    padding: 10,
+  },
+
+  headerButton: {
     display: "flex",
     alignItems: "center",
     gap: 8,
     border: "none",
-    background: "#edf5f0",
-    color: "#176b4a",
-    padding: "11px 14px",
     borderRadius: 9,
+    background: "#176b4a",
+    color: "#fff",
+    padding: "12px 17px",
+    fontWeight: 700,
+    cursor: "pointer",
+  },
+
+  primaryButton: {
+    display: "inline-flex",
+    justifyContent: "center",
+    alignItems: "center",
+    gap: 9,
+    border: "none",
+    borderRadius: 10,
+    background: "#176b4a",
+    color: "#fff",
+    padding: "13px 19px",
+    fontSize: 14,
     fontWeight: 700,
     cursor: "pointer",
   },
 
   outlineButton: {
-    display: "flex",
-    alignItems: "center",
-    gap: 7,
-    border: "1px solid #dce7df",
-    background: "#fff",
-    color: "#365b49",
-    padding: "11px 14px",
-    borderRadius: 9,
-    cursor: "pointer",
-  },
-
-  loginButton: {
-    border: "none",
-    background: "transparent",
-    color: "#176b4a",
-    fontWeight: 700,
-    padding: "11px 14px",
-    cursor: "pointer",
-  },
-
-  headerSignup: {
-    display: "flex",
+    display: "inline-flex",
+    justifyContent: "center",
     alignItems: "center",
     gap: 8,
-    border: "none",
-    borderRadius: 9,
+    border: "1px solid #176b4a",
+    borderRadius: 10,
+    background: "#fff",
+    color: "#176b4a",
     padding: "12px 17px",
-    background: "#176b4a",
-    color: "#fff",
     fontWeight: 700,
     cursor: "pointer",
   },
 
-  menuButton: {
+  iconButton: {
+    border: "none",
+    background: "#edf7f1",
+    color: "#176b4a",
+    borderRadius: 9,
+    padding: 11,
+    cursor: "pointer",
+  },
+
+  mobileMenuButton: {
     display: "none",
     border: "none",
     background: "transparent",
@@ -1179,300 +2096,87 @@ const styles: Record<string, CSSProperties> = {
   mobileNav: {
     display: "flex",
     flexDirection: "column",
-    gap: 18,
-    padding: 22,
+    gap: 16,
+    padding: 20,
     background: "#fff",
-    borderBottom: "1px solid #e6eee8",
+    borderBottom: "1px solid #e6eee9",
   },
 
-  mobileSignup: {
-    padding: 13,
-    border: "none",
-    borderRadius: 9,
-    background: "#176b4a",
-    color: "#fff",
-    fontWeight: 700,
-  },
-
-  hero: {
-    padding: "90px 8%",
-    display: "grid",
-    gridTemplateColumns: "1.1fr 0.9fr",
-    alignItems: "center",
-    gap: 55,
-    background: "linear-gradient(135deg, #f1f8f3 0%, #ffffff 75%)",
-  },
-
-  heroContent: {
-    maxWidth: 650,
-  },
-
-  eyebrow: {
-    display: "inline-flex",
-    alignItems: "center",
-    gap: 8,
-    padding: "9px 14px",
-    borderRadius: 30,
-    background: "#e2f1e7",
-    color: "#176b4a",
-    fontSize: 11,
-    fontWeight: 800,
-    letterSpacing: 1.2,
-  },
-
-  heroTitle: {
-    fontSize: "clamp(38px, 5vw, 64px)",
-    lineHeight: 1.12,
-    letterSpacing: -2,
-    margin: "25px 0 18px",
-    color: "#173d30",
-  },
-
-  heroHighlight: {
-    color: "#20845b",
-  },
-
-  heroText: {
-    maxWidth: 570,
-    fontSize: 17,
-    lineHeight: 1.8,
-    color: "#63786d",
-  },
-
-  heroActions: {
-    display: "flex",
-    alignItems: "center",
-    flexWrap: "wrap",
-    gap: 14,
-    marginTop: 30,
-  },
-
-  secondaryButton: {
-    display: "inline-flex",
-    alignItems: "center",
-    gap: 8,
-    padding: "14px 18px",
-    border: "1px solid #d5e3d9",
-    borderRadius: 10,
-    color: "#176b4a",
-    textDecoration: "none",
-    fontWeight: 700,
-  },
-
-  heroNote: {
-    display: "flex",
-    alignItems: "center",
-    gap: 9,
-    marginTop: 28,
-    color: "#648071",
-    fontSize: 13,
-  },
-
-  heroVisual: {
-    display: "flex",
-    justifyContent: "center",
-    alignItems: "center",
-  },
-
-  visualCard: {
-    width: "100%",
-    maxWidth: 430,
-    padding: 25,
-    borderRadius: 22,
-    background: "#ffffff",
-    boxShadow: "0 25px 70px rgba(27, 83, 57, 0.13)",
-    border: "1px solid #e8f0ea",
-  },
-
-  visualTop: {
-    display: "flex",
-    alignItems: "center",
-    gap: 6,
-    paddingBottom: 20,
-    borderBottom: "1px solid #edf1ee",
-  },
-
-  visualDot: {
-    width: 8,
-    height: 8,
-    borderRadius: "50%",
-    background: "#9cc9aa",
-  },
-
-  visualLabel: {
-    marginLeft: "auto",
-    fontSize: 10,
-    letterSpacing: 1,
-    fontWeight: 800,
-    color: "#81968a",
-  },
-
-  visualMain: {
-    textAlign: "center",
-    padding: "35px 10px 25px",
-  },
-
-  visualIcon: {
-    width: 65,
-    height: 65,
-    margin: "0 auto 18px",
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: 20,
-    background: "#e5f3e9",
-    color: "#176b4a",
-  },
-
-  visualGrid: {
-    display: "grid",
-    gridTemplateColumns: "1fr 1fr",
-    gap: 12,
-  },
-    dashboard: {
-    padding: "65px 8%",
-    background: "#f7faf8",
-  },
-
-  dashboardHeader: {
+  errorBanner: {
     display: "flex",
     justifyContent: "space-between",
     alignItems: "center",
-    flexWrap: "wrap",
-    gap: 20,
-    marginBottom: 30,
-  },
-
-  dashboardTitle: {
-    fontSize: 30,
-    margin: "10px 0",
-  },
-
-  mutedText: {
-    color: "#718579",
-    lineHeight: 1.6,
-  },
-
-  accountBadge: {
-    display: "flex",
-    alignItems: "center",
-    gap: 7,
-    padding: "10px 14px",
-    borderRadius: 30,
-    background: "#e5f4e9",
-    color: "#176b4a",
-    fontSize: 13,
-    fontWeight: 700,
-  },
-
-  dashboardTabs: {
-    display: "flex",
-    gap: 10,
-    borderBottom: "1px solid #dfe9e2",
-    marginBottom: 25,
-  },
-
-  dashboardTab: {
-    display: "flex",
-    alignItems: "center",
-    gap: 8,
-    padding: "13px 17px",
-    border: "none",
-    background: "transparent",
-    color: "#718579",
-    cursor: "pointer",
-    fontWeight: 700,
-  },
-
-  activeDashboardTab: {
-    color: "#176b4a",
-    borderBottom: "3px solid #176b4a",
-  },
-
-  welcomePanel: {
-    padding: 30,
-    borderRadius: 18,
-    background: "#fff",
-    border: "1px solid #e6eee8",
-  },
-
-  welcomeIcon: {
-    width: 55,
-    height: 55,
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: 15,
-    background: "#e5f3e9",
-    color: "#176b4a",
-  },
-
-  dashboardCards: {
-    display: "grid",
-    gridTemplateColumns: "repeat(3, 1fr)",
-    gap: 16,
-    marginTop: 30,
-  },
-
-  dashboardCard: {
-    padding: 22,
-    border: "1px solid #e5eee7",
-    borderRadius: 14,
-    color: "#176b4a",
-  },
-
-  profileForm: {
-    maxWidth: 600,
-    padding: 25,
-    borderRadius: 16,
-    background: "#fff",
-    border: "1px solid #e5eee7",
-    display: "flex",
-    flexDirection: "column",
     gap: 12,
+    background: "#fff0f0",
+    color: "#b42318",
+    padding: "13px 6%",
+    fontSize: 14,
   },
 
-  label: {
-    fontSize: 13,
-    fontWeight: 700,
-    color: "#365b49",
-    marginTop: 8,
+  successBanner: {
+    display: "flex",
+    justifyContent: "space-between",
+    alignItems: "center",
+    gap: 12,
+    background: "#eaf8ef",
+    color: "#176b4a",
+    padding: "13px 6%",
+    fontSize: 14,
   },
 
-  smallNote: {
-    fontSize: 12,
-    color: "#718579",
+  eyebrow: {
+    display: "inline-block",
+    color: "#16845a",
+    fontSize: 11,
+    fontWeight: 800,
+    letterSpacing: 2,
+    marginBottom: 12,
+  },
+
+  hero: {
+    minHeight: 510,
+    display: "flex",
+    alignItems: "center",
+    padding: "75px 9%",
+    background: "linear-gradient(120deg, #edf8f1, #ffffff)",
+  },
+
+  heroContent: {
+    maxWidth: 720,
+  },
+
+  heroButtons: {
+    display: "flex",
+    flexWrap: "wrap",
+    gap: 13,
+    marginTop: 28,
   },
 
   featuresSection: {
-    padding: "85px 8%",
+    padding: "80px 7%",
+    background: "#fff",
   },
 
   sectionHeading: {
-    maxWidth: 650,
-    margin: "0 auto 45px",
     textAlign: "center",
-  },
-
-  sectionEyebrow: {
-    color: "#20845b",
-    fontSize: 11,
-    fontWeight: 800,
-    letterSpacing: 1.5,
+    maxWidth: 650,
+    margin: "0 auto 42px",
   },
 
   featureGrid: {
     display: "grid",
-    gridTemplateColumns: "repeat(3, 1fr)",
+    gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
     gap: 20,
+    maxWidth: 1150,
+    margin: "0 auto",
   },
 
   featureCard: {
-    position: "relative",
-    padding: 25,
-    border: "1px solid #e6eee8",
-    borderRadius: 16,
     background: "#fff",
+    border: "1px solid #e5eee8",
+    borderRadius: 15,
+    padding: 24,
+    boxShadow: "0 5px 20px rgba(23, 61, 48, 0.04)",
   },
 
   featureIcon: {
@@ -1481,151 +2185,208 @@ const styles: Record<string, CSSProperties> = {
     display: "flex",
     alignItems: "center",
     justifyContent: "center",
-    borderRadius: 13,
-    background: "#e8f4eb",
+    background: "#eaf6ef",
     color: "#176b4a",
-  },
-
-  featureArrow: {
-    display: "inline-flex",
-    color: "#20845b",
-    marginTop: 10,
+    borderRadius: 12,
+    marginBottom: 17,
   },
 
   aboutSection: {
-    padding: "80px 8%",
-    display: "grid",
-    gridTemplateColumns: "1.2fr 0.8fr",
-    gap: 50,
-    alignItems: "center",
-    background: "#f3f8f4",
-  },
-
-  aboutContent: {
-    maxWidth: 650,
-  },
-
-  aboutPromise: {
-    padding: 35,
-    borderRadius: 20,
-    background: "#176b4a",
-    color: "#fff",
+    padding: "80px 9%",
     textAlign: "center",
-  },
-
-  finalCta: {
-    padding: "75px 8%",
-    textAlign: "center",
-    background: "#fff",
-  },
-
-  ctaButton: {
-    display: "inline-flex",
-    alignItems: "center",
-    gap: 10,
-    padding: "15px 22px",
-    border: "none",
-    borderRadius: 10,
-    background: "#176b4a",
-    color: "#fff",
-    fontWeight: 700,
-    cursor: "pointer",
+    background: "#edf7f1",
   },
 
   footer: {
-    padding: "35px 8%",
+    display: "flex",
+    flexDirection: "column",
+    alignItems: "center",
+    gap: 9,
+    padding: "35px 20px",
+    background: "#123d2d",
+    color: "#fff",
     textAlign: "center",
-    background: "#123b2d",
-    color: "#d8e9df",
+    fontSize: 13,
   },
 
   footerLogo: {
+    width: 125,
+    maxHeight: 65,
+    objectFit: "contain",
+    background: "#fff",
+    borderRadius: 8,
+    padding: 5,
+  },
+
+  dashboard: {
+    maxWidth: 1100,
+    margin: "0 auto",
+    padding: "45px 6%",
+    minHeight: "70vh",
+  },
+
+  dashboardHeading: {
+    display: "flex",
+    justifyContent: "space-between",
+    alignItems: "center",
+    flexWrap: "wrap",
+    gap: 20,
+    marginBottom: 30,
+  },
+
+  dashboardNav: {
+    display: "flex",
+    gap: 12,
+    borderBottom: "1px solid #dce8e0",
+    paddingBottom: 15,
+    marginBottom: 25,
+  },
+
+  dashboardWelcome: {
+    background: "#fff",
+    border: "1px solid #e3ece6",
+    borderRadius: 16,
+    padding: 35,
+    marginTop: 20,
+  },
+
+  profileCard: {
+    background: "#fff",
+    border: "1px solid #e3ece6",
+    borderRadius: 16,
+    padding: 28,
+    maxWidth: 750,
+  },
+
+  profileIdentity: {
+    display: "flex",
+    alignItems: "center",
+    gap: 15,
+    margin: "22px 0",
+  },
+
+  avatar: {
+    width: 58,
+    height: 58,
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: "50%",
+    background: "#176b4a",
     color: "#fff",
-    fontSize: 27,
-    fontWeight: 900,
-    textDecoration: "none",
+    fontSize: 23,
+    fontWeight: 700,
+  },
+
+  studentDetails: {
+    background: "#f3f8f5",
+    borderRadius: 12,
+    padding: 18,
+    margin: "20px 0",
+    lineHeight: 1.8,
+  },
+
+  privateNotice: {
+    background: "#edf7f1",
+    color: "#176b4a",
+    padding: 12,
+    borderRadius: 8,
+    fontSize: 12,
+    lineHeight: 1.6,
+  },
+
+  form: {
+    display: "flex",
+    flexDirection: "column",
+    gap: 12,
+    marginTop: 20,
   },
 
   modalOverlay: {
     position: "fixed",
     inset: 0,
     zIndex: 100,
-    padding: 18,
+    background: "rgba(8, 30, 20, 0.65)",
     display: "flex",
-    alignItems: "center",
     justifyContent: "center",
-    background: "rgba(10, 35, 25, 0.65)",
+    alignItems: "center",
+    padding: 15,
     overflowY: "auto",
   },
 
   authModal: {
     position: "relative",
-    width: "100%",
-    maxWidth: 480,
-    maxHeight: "90vh",
-    overflowY: "auto",
-    padding: 32,
-    borderRadius: 18,
     background: "#fff",
+    width: "100%",
+    maxWidth: 570,
+    maxHeight: "94vh",
+    overflowY: "auto",
+    borderRadius: 18,
+    padding: "30px 25px",
     boxSizing: "border-box",
   },
 
-  closeModal: {
+  modalClose: {
     position: "absolute",
-    top: 15,
-    right: 15,
+    top: 17,
+    right: 17,
+    border: "none",
+    background: "transparent",
+    color: "#456456",
+    cursor: "pointer",
+  },
+
+  authHeading: {
+    paddingRight: 25,
+    marginBottom: 20,
+  },
+
+  accountTypeGrid: {
+    display: "grid",
+    gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
+    gap: 10,
+  },
+
+  accountTypeCard: {
+    display: "flex",
+    flexDirection: "column",
+    alignItems: "flex-start",
+    gap: 7,
+    padding: 13,
+    borderRadius: 10,
+    textAlign: "left",
+    cursor: "pointer",
+    color: "#173d30",
+  },
+
+  passwordWrapper: {
+    position: "relative",
+    display: "flex",
+    alignItems: "center",
+  },
+
+  passwordToggle: {
+    position: "absolute",
+    right: 12,
     border: "none",
     background: "transparent",
     color: "#567365",
     cursor: "pointer",
   },
 
-  modalBrand: {
-    color: "#176b4a",
-    fontSize: 25,
-    fontWeight: 900,
-  },
-
-  modalTitle: {
-    margin: "20px 0 8px",
-    color: "#173d30",
-  },
-
-  modalSubtitle: {
-    color: "#718579",
-    fontSize: 14,
-    lineHeight: 1.6,
-  },
-
-  authForm: {
-    display: "flex",
-    flexDirection: "column",
-    gap: 10,
-    marginTop: 22,
-  },
-
-  passwordWrap: {
-    position: "relative",
-  },
-
-  passwordToggle: {
-    position: "absolute",
-    right: 12,
-    top: 12,
-    border: "none",
-    background: "transparent",
-    color: "#718579",
-    cursor: "pointer",
-  },
-
-  termsRow: {
+  checkboxLabel: {
     display: "flex",
     alignItems: "flex-start",
-    gap: 9,
-    margin: "12px 0",
-    color: "#63786d",
-    fontSize: 12,
+    gap: 10,
+    fontSize: 13,
     lineHeight: 1.5,
+    margin: "8px 0",
+  },
+
+  authSwitch: {
+    textAlign: "center",
+    fontSize: 13,
+    color: "#526b5e",
   },
 
   forgotButton: {
@@ -1636,114 +2397,5 @@ const styles: Record<string, CSSProperties> = {
     fontWeight: 700,
     cursor: "pointer",
   },
-
-  authSwitch: {
-    marginTop: 22,
-    textAlign: "center",
-    color: "#718579",
-    fontSize: 13,
-  },
-
-  errorMessage: {
-    padding: 12,
-    marginTop: 15,
-    borderRadius: 8,
-    background: "#fff0ef",
-    color: "#b42318",
-    fontSize: 13,
-  },
-
-  successMessage: {
-    padding: 12,
-    marginTop: 15,
-    borderRadius: 8,
-    background: "#eaf7ee",
-    color: "#176b4a",
-    fontSize: 13,
-  },
 };
-
-const globalStyles = `
-  * {
-    box-sizing: border-box;
-  }
-
-  html {
-    scroll-behavior: smooth;
-  }
-
-  body {
-    margin: 0;
-    font-family: Arial, sans-serif;
-  }
-
-  button, input, select {
-    font: inherit;
-  }
-
-  button:disabled {
-    opacity: 0.6;
-    cursor: not-allowed;
-  }
-
-  a {
-    transition: opacity 0.2s ease;
-  }
-
-  a:hover {
-    opacity: 0.8;
-  }
-
-  @media (max-width: 850px) {
-    header > nav {
-      display: none !important;
-    }
-
-    header > div {
-      display: none !important;
-    }
-
-    header > button {
-      display: block !important;
-    }
-
-    section#home {
-      grid-template-columns: 1fr !important;
-      padding: 65px 6% !important;
-    }
-
-    section#about {
-      grid-template-columns: 1fr !important;
-    }
-
-    section#features > div:last-child {
-      grid-template-columns: repeat(2, 1fr) !important;
-    }
-
-    section.dashboard {
-      padding: 50px 6% !important;
-    }
-  }
-
-  @media (max-width: 550px) {
-    section#features > div:last-child {
-      grid-template-columns: 1fr !important;
-    }
-
-    section#home {
-      padding: 50px 6% !important;
-    }
-
-    section#home h1 {
-      letter-spacing: -1px !important;
-    }
-
-    section.dashboard > div:nth-child(3) > div {
-      grid-template-columns: 1fr !important;
-    }
-
-    .auth-modal {
-      padding: 22px;
-    }
-  }
-`;
+      
